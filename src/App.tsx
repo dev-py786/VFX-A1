@@ -1,0 +1,722 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Clapperboard,
+  FolderKanban,
+  HelpCircle,
+  LayoutTemplate,
+  Menu,
+  Network,
+  PlusCircle,
+  Save,
+  Settings as SettingsIcon,
+  Sparkles,
+  X,
+} from 'lucide-react';
+import type {
+  ApiConnectionMetadata,
+  AppSettings,
+  OutputLanguageOption,
+  Project,
+  ProviderModel,
+  TaskRoutingRule,
+  Template,
+} from './types/studio';
+import {
+  DEFAULT_APP_SETTINGS,
+  DEFAULT_CONNECTIONS,
+  DEFAULT_PROVIDER_MODELS,
+  DEFAULT_TASK_ROUTING,
+} from './lib/presets';
+import { createBlankProject, createDemoProject } from './lib/demo-data';
+import { getTranslations } from './lib/i18n';
+import {
+  clearAllLocalStudioData,
+  deleteLocalProject,
+  listLocalProjects,
+  loadApiConnections,
+  loadAppSettings,
+  loadTaskRouting,
+  saveApiConnections,
+  saveAppSettings,
+  saveLocalProject,
+  saveTaskRouting,
+} from './lib/indexeddb';
+import { fetchServerHealth } from './services/studioApi';
+import { AssetUploaderStep } from './features/assets/AssetUploaderStep';
+import { AnalysisWorkspaceStep } from './features/analysis/AnalysisWorkspaceStep';
+import { CameraAndSettingsStep } from './features/camera-studio/CameraAndSettingsStep';
+import { PromptOutputStep } from './features/prompt-output/PromptOutputStep';
+import { MyProjectsPage } from './features/projects/MyProjectsPage';
+import { TemplatesPage } from './features/templates/TemplatesPage';
+import { ApiHubPage } from './features/api-hub/ApiHubPage';
+import { SettingsPage } from './features/settings/SettingsPage';
+import { AboutPage } from './features/about/AboutPage';
+
+type MainPage = 'studio' | 'projects' | 'templates' | 'api-hub' | 'settings' | 'about';
+type StudioStep = 'details' | 'assets' | 'analysis' | 'camera' | 'output';
+
+export default function App() {
+  const [activePage, setActivePage] = useState<MainPage>('studio');
+  const [studioStep, setStudioStep] = useState<StudioStep>('details');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [activeProject, setActiveProject] = useState<Project>(() => createBlankProject());
+  const [saveState, setSaveState] = useState<'saved' | 'saving' | 'local'>('local');
+  const [hydrated, setHydrated] = useState(false);
+
+  const [appSettings, setAppSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
+  const [connections, setConnections] = useState<ApiConnectionMetadata[]>(DEFAULT_CONNECTIONS);
+  const [models, setModels] = useState<ProviderModel[]>(DEFAULT_PROVIDER_MODELS);
+  const [routing, setRouting] = useState<TaskRoutingRule[]>(DEFAULT_TASK_ROUTING);
+  const [geminiConfigured, setGeminiConfigured] = useState(false);
+
+  const t = useMemo(() => getTranslations(appSettings.uiLanguage), [appSettings.uiLanguage]);
+
+  // Initial load from IndexedDB + server health
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      const [storedProjects, storedSettings, storedConns, storedRouting] = await Promise.all([
+        listLocalProjects(),
+        loadAppSettings(),
+        loadApiConnections(),
+        loadTaskRouting(),
+      ]);
+
+      if (!mounted) return;
+      setAppSettings(storedSettings);
+      setConnections(storedConns);
+      setRouting(storedRouting);
+
+      if (storedProjects.length > 0) {
+        setProjects(storedProjects);
+        setActiveProject(storedProjects[0]);
+      } else {
+        const starter = createBlankProject();
+        starter.settings.durationPreset = storedSettings.defaultDurationPreset;
+        starter.settings.aspectRatio = storedSettings.defaultAspectRatio;
+        starter.settings.detailLevel = storedSettings.defaultDetailLevel;
+        starter.settings.lipSyncPriority = storedSettings.defaultLipSyncPriority;
+        starter.settings.outputLanguage = storedSettings.defaultOutputLanguage;
+        setActiveProject(starter);
+      }
+
+      setHydrated(true);
+
+      try {
+        const health = await fetchServerHealth();
+        if (mounted) setGeminiConfigured(health.geminiConfigured);
+      } catch {
+        if (mounted) setGeminiConfigured(false);
+      }
+    })();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // Theme & RTL/LTR synchronization on <html>
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dir = appSettings.uiLanguage === 'fa' ? 'rtl' : 'ltr';
+    root.lang = appSettings.uiLanguage;
+
+    const applyTheme = (dark: boolean) => {
+      if (dark) root.classList.add('dark');
+      else root.classList.remove('dark');
+    };
+
+    if (appSettings.theme === 'dark') applyTheme(true);
+    else if (appSettings.theme === 'light') applyTheme(false);
+    else {
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      applyTheme(mq.matches);
+      const listener = (e: MediaQueryListEvent) => applyTheme(e.matches);
+      mq.addEventListener('change', listener);
+      return () => mq.removeEventListener('change', listener);
+    }
+  }, [appSettings.theme, appSettings.uiLanguage]);
+
+  // Debounced autosave to local IndexedDB
+  useEffect(() => {
+    if (!hydrated) return;
+    setSaveState('saving');
+    const timer = setTimeout(async () => {
+      try {
+        await saveLocalProject(activeProject);
+        setProjects((prev) => {
+          const exists = prev.some((p) => p.id === activeProject.id);
+          const next = exists
+            ? prev.map((p) => (p.id === activeProject.id ? activeProject : p))
+            : [activeProject, ...prev];
+          return next.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+        });
+        setSaveState('saved');
+      } catch {
+        setSaveState('local');
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [activeProject, hydrated]);
+
+  const updateActiveProject = (patch: Partial<Project>) => {
+    setActiveProject((prev) => ({
+      ...prev,
+      ...patch,
+      updatedAt: new Date().toISOString(),
+    }));
+  };
+
+  const handleCreateNewProject = () => {
+    const fresh = createBlankProject();
+    fresh.settings.durationPreset = appSettings.defaultDurationPreset;
+    fresh.settings.aspectRatio = appSettings.defaultAspectRatio;
+    fresh.settings.detailLevel = appSettings.defaultDetailLevel;
+    fresh.settings.lipSyncPriority = appSettings.defaultLipSyncPriority;
+    fresh.settings.outputLanguage = appSettings.defaultOutputLanguage;
+    setActiveProject(fresh);
+    setStudioStep('details');
+    setActivePage('studio');
+    setMobileMenuOpen(false);
+  };
+
+  const handleLoadDemo = () => {
+    const demo = createDemoProject();
+    setActiveProject(demo);
+    setStudioStep('assets');
+    setActivePage('studio');
+    setMobileMenuOpen(false);
+  };
+
+  const handleApplyTemplate = (tpl: Template) => {
+    const fresh = createBlankProject();
+    fresh.name = `${tpl.name} Project`;
+    fresh.description = tpl.creativeDirectives;
+    fresh.musicGenreStyle = tpl.musicGenreStyle;
+    fresh.settings = { ...fresh.settings, ...tpl.settingsPatch };
+    fresh.cameraDirection = { ...fresh.cameraDirection, ...tpl.cameraPatch };
+    fresh.performanceDirection = { ...fresh.performanceDirection, ...tpl.performancePatch };
+    setActiveProject(fresh);
+    setStudioStep('assets');
+    setActivePage('studio');
+  };
+
+  const handleDuplicateProject = async (proj: Project) => {
+    const now = new Date().toISOString();
+    const copy: Project = {
+      ...proj,
+      id: `proj-${Date.now().toString(36)}`,
+      name: `${proj.name} (Copy)`,
+      createdAt: now,
+      updatedAt: now,
+    };
+    await saveLocalProject(copy);
+    setProjects((prev) => [copy, ...prev]);
+  };
+
+  const handleRenameProject = async (projectId: string, nextName: string) => {
+    const target = projects.find((p) => p.id === projectId);
+    if (!target) return;
+    const updated = { ...target, name: nextName, updatedAt: new Date().toISOString() };
+    await saveLocalProject(updated);
+    setProjects((prev) => prev.map((p) => (p.id === projectId ? updated : p)));
+    if (activeProject.id === projectId) {
+      setActiveProject(updated);
+    }
+  };
+
+  const handleToggleArchive = async (projectId: string) => {
+    const target = projects.find((p) => p.id === projectId);
+    if (!target) return;
+    const nextStatus: Project['status'] = target.status === 'Archived' ? 'Draft' : 'Archived';
+    const updated: Project = { ...target, status: nextStatus, updatedAt: new Date().toISOString() };
+    await saveLocalProject(updated);
+    setProjects((prev) => prev.map((p) => (p.id === projectId ? updated : p)));
+    if (activeProject.id === projectId) {
+      setActiveProject(updated);
+    }
+  };
+
+  const handleDeleteProject = async (proj: Project) => {
+    const mediaKeys = appSettings.autoDeleteLocalMediaOnProjectDelete
+      ? proj.assets.map((a) => a.audioBlobKey).filter((k): k is string => Boolean(k))
+      : [];
+    await deleteLocalProject(proj.id, mediaKeys);
+    const remaining = projects.filter((p) => p.id !== proj.id);
+    setProjects(remaining);
+    if (activeProject.id === proj.id) {
+      setActiveProject(remaining[0] ?? createBlankProject());
+    }
+  };
+
+  const handleUpdateAppSettings = async (next: AppSettings) => {
+    setAppSettings(next);
+    await saveAppSettings(next);
+  };
+
+  const handleUpdateConnections = async (next: ApiConnectionMetadata[]) => {
+    setConnections(next);
+    await saveApiConnections(next);
+  };
+
+  const handleUpdateRouting = async (next: TaskRoutingRule[]) => {
+    setRouting(next);
+    await saveTaskRouting(next);
+  };
+
+  const handleClearLocalData = async () => {
+    await clearAllLocalStudioData();
+    const fresh = createBlankProject();
+    setProjects([]);
+    setActiveProject(fresh);
+    setConnections(DEFAULT_CONNECTIONS);
+    setRouting(DEFAULT_TASK_ROUTING);
+    setAppSettings(DEFAULT_APP_SETTINGS);
+  };
+
+  const navItems: Array<{ id: MainPage; label: string; icon: React.ReactNode }> = [
+    { id: 'studio', label: t.navNewProject, icon: <PlusCircle className="h-4 w-4" /> },
+    { id: 'projects', label: t.navMyProjects, icon: <FolderKanban className="h-4 w-4" /> },
+    { id: 'templates', label: t.navTemplates, icon: <LayoutTemplate className="h-4 w-4" /> },
+    { id: 'api-hub', label: t.navApiHub, icon: <Network className="h-4 w-4" /> },
+    { id: 'settings', label: t.navSettings, icon: <SettingsIcon className="h-4 w-4" /> },
+    { id: 'about', label: t.navAbout, icon: <HelpCircle className="h-4 w-4" /> },
+  ];
+
+  const studioSteps: Array<{ id: StudioStep; num: string; label: string }> = [
+    { id: 'details', num: '01', label: t.stepDetails },
+    { id: 'assets', num: '02', label: t.stepAssets },
+    { id: 'analysis', num: '03', label: t.stepAnalysis },
+    { id: 'camera', num: '04', label: t.stepCamera },
+    { id: 'output', num: '05', label: t.stepOutput },
+  ];
+
+  const currentStepIdx = studioSteps.findIndex((s) => s.id === studioStep);
+
+  const pageTitleMap: Record<MainPage, string> = {
+    studio: activeProject.name || t.navNewProject,
+    projects: t.navMyProjects,
+    templates: t.navTemplates,
+    'api-hub': t.navApiHub,
+    settings: t.navSettings,
+    about: t.navAbout,
+  };
+
+  return (
+    <div className="min-h-screen flex bg-slate-50 text-slate-900 dark:bg-[#090A0F] dark:text-zinc-100">
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col border-r border-slate-200 dark:border-white/10 bg-white dark:bg-[#0D0E14] shrink-0">
+        <div className="px-5 py-5 border-b border-slate-200 dark:border-white/10 flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-600 text-white shadow-[0_0_20px_rgba(124,58,237,0.35)]">
+            <Clapperboard className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-sm font-bold tracking-tight text-slate-900 dark:text-white truncate font-display">
+              {t.brandTitle}
+            </div>
+            <div className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
+              {t.brandSubtitle}
+            </div>
+          </div>
+        </div>
+
+        <nav aria-label="Primary Sidebar Navigation" className="flex-1 p-3 space-y-1">
+          {navItems.map((item) => {
+            const active = activePage === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActivePage(item.id)}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+                  active
+                    ? 'bg-violet-600/15 text-violet-700 dark:text-violet-300 border border-violet-500/30'
+                    : 'text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-zinc-100 border border-transparent'
+                }`}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="p-4 border-t border-slate-200 dark:border-white/10 space-y-2.5">
+          <button
+            type="button"
+            onClick={handleLoadDemo}
+            className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-violet-500/30 bg-violet-500/10 hover:bg-violet-500/20 text-xs font-medium text-violet-700 dark:text-violet-300 transition-colors whitespace-nowrap"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            {t.loadDemo}
+          </button>
+          <div className="text-[11px] text-slate-500 dark:text-zinc-500 leading-snug">
+            {t.localModeLabel}
+          </div>
+        </div>
+      </aside>
+
+      {/* Mobile Drawer */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <aside className="relative z-10 w-64 max-w-[80vw] bg-white dark:bg-[#0D0E14] border-r border-slate-200 dark:border-white/10 flex flex-col">
+            <div className="px-4 py-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
+              <span className="text-sm font-bold text-slate-900 dark:text-white font-display">
+                {t.brandTitle}
+              </span>
+              <button
+                type="button"
+                aria-label="Close navigation menu"
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <nav aria-label="Mobile Navigation" className="flex-1 p-3 space-y-1">
+              {navItems.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setActivePage(item.id);
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-medium ${
+                    activePage === item.id
+                      ? 'bg-violet-600/15 text-violet-700 dark:text-violet-300'
+                      : 'text-slate-600 dark:text-zinc-400'
+                  }`}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </nav>
+            <div className="p-3 border-t border-slate-200 dark:border-white/10">
+              <button
+                type="button"
+                onClick={handleLoadDemo}
+                className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-violet-600 text-white text-xs font-medium"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                {t.loadDemo}
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Top Bar */}
+        <header className="h-14 border-b border-slate-200 dark:border-white/10 bg-white/80 dark:bg-[#0D0E14]/90 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              aria-label="Open navigation menu"
+              onClick={() => setMobileMenuOpen(true)}
+              className="lg:hidden p-2 rounded-lg border border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-200"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+            <div className="flex items-center gap-2 text-xs min-w-0">
+              <span className="text-slate-500 dark:text-zinc-400 hidden sm:inline">Workspace</span>
+              <span className="text-slate-400 hidden sm:inline" aria-hidden="true">/</span>
+              <span className="font-semibold text-slate-900 dark:text-zinc-100 truncate">
+                {pageTitleMap[activePage]}
+              </span>
+              {activePage === 'studio' && activeProject.isDemo && (
+                <>
+                  <span aria-hidden="true" className="text-slate-400">·</span>
+                  <span className="text-amber-600 dark:text-amber-400 font-medium whitespace-nowrap shrink-0">
+                    {t.demoTag}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <span className="hidden sm:inline text-xs font-mono-tabular text-slate-500 dark:text-zinc-400">
+              {saveState === 'saving' ? t.saving : t.saved}
+            </span>
+            <button
+              type="button"
+              onClick={handleCreateNewProject}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-medium transition-colors whitespace-nowrap shrink-0"
+            >
+              <PlusCircle className="h-3.5 w-3.5" />
+              {t.navNewProject}
+            </button>
+          </div>
+        </header>
+
+        {/* Viewport Body */}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1360px] w-full mx-auto space-y-6">
+          {activePage === 'studio' && (
+            <div className="space-y-6">
+              {/* Studio Header & Stepper */}
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-2xl font-semibold text-slate-900 dark:text-zinc-100">
+                    {activeProject.name || 'Untitled Music Video'}
+                  </h1>
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-zinc-400 font-mono-tabular">
+                    <span>ID: {activeProject.id}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{activeProject.assets.length} asset(s)</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{activeProject.shots.length} shot(s)</span>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      Gemini Server: {geminiConfigured ? 'Ready' : 'Secret not set'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleLoadDemo}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-white/5 whitespace-nowrap shrink-0"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-violet-500" />
+                    {t.loadDemo}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => saveLocalProject(activeProject).then(() => setSaveState('saved'))}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-white/5 whitespace-nowrap shrink-0"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    {t.saveProject}
+                  </button>
+                </div>
+              </div>
+
+              {/* 5-Step Guided Progress Bar */}
+              <nav
+                aria-label="Studio Workflow Steps"
+                className="grid grid-cols-2 sm:grid-cols-5 gap-2"
+              >
+                {studioSteps.map((st) => {
+                  const active = studioStep === st.id;
+                  return (
+                    <button
+                      key={st.id}
+                      type="button"
+                      aria-current={active ? 'step' : undefined}
+                      onClick={() => setStudioStep(st.id)}
+                      className={`px-3 py-2.5 rounded-xl border text-left transition-all ${
+                        active
+                          ? 'border-violet-500 bg-violet-600/15 text-slate-900 dark:text-white shadow-[0_0_18px_rgba(124,58,237,0.18)]'
+                          : 'border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] text-slate-600 dark:text-zinc-400 hover:border-violet-400/50'
+                      }`}
+                    >
+                      <div className="text-[11px] font-mono-tabular text-violet-600 dark:text-violet-400">
+                        {st.num}
+                      </div>
+                      <div className="text-xs font-semibold truncate">{st.label}</div>
+                    </button>
+                  );
+                })}
+              </nav>
+
+              {/* Step A: Project Details */}
+              {studioStep === 'details' && (
+                <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] p-6 space-y-5">
+                  <div className="border-b border-slate-200 dark:border-white/10 pb-3">
+                    <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100">
+                      Step 1 — Project Details
+                    </h2>
+                    <p className="text-xs text-slate-500 dark:text-zinc-400">
+                      Define your music video concept, target prompt language, and genre baseline.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <label className="block">
+                      <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Project Name</span>
+                      <input
+                        type="text"
+                        value={activeProject.name}
+                        onChange={(e) => updateActiveProject({ name: e.target.value })}
+                        placeholder="e.g., Neon Echoes — Official Music Video"
+                        className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-violet-500"
+                      />
+                    </label>
+
+                    <label className="block">
+                      <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">
+                        Music Genre / Video Style
+                      </span>
+                      <input
+                        type="text"
+                        value={activeProject.musicGenreStyle}
+                        onChange={(e) => updateActiveProject({ musicGenreStyle: e.target.value })}
+                        placeholder="e.g., Dark Synth Pop, Acoustic Ballad, Drill"
+                        className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-violet-500"
+                      />
+                    </label>
+
+                    <label className="block">
+                      <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">
+                        Prompt Output Language
+                      </span>
+                      <select
+                        value={activeProject.settings.outputLanguage}
+                        onChange={(e) =>
+                          updateActiveProject({
+                            settings: {
+                              ...activeProject.settings,
+                              outputLanguage: e.target.value as OutputLanguageOption,
+                            },
+                          })
+                        }
+                        className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-sm text-slate-900 dark:text-zinc-100"
+                      >
+                        <option value="English">English</option>
+                        <option value="Persian">Persian (فارسی)</option>
+                        <option value="Custom">Custom</option>
+                      </select>
+                    </label>
+
+                    <div className="block">
+                      <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">
+                        Created Timestamp & Project ID
+                      </span>
+                      <div className="mt-1 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-black/40 px-3 py-2 text-xs font-mono-tabular text-slate-600 dark:text-zinc-400">
+                        {activeProject.id} · {new Date(activeProject.createdAt).toLocaleString()}
+                      </div>
+                    </div>
+                  </div>
+
+                  <label className="block">
+                    <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">
+                      Director Treatment / Optional Notes
+                    </span>
+                    <textarea
+                      rows={3}
+                      value={activeProject.description}
+                      onChange={(e) => updateActiveProject({ description: e.target.value })}
+                      placeholder="Describe narrative arc, mood shifts, or lyrical themes..."
+                      className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-violet-500"
+                    />
+                  </label>
+                </section>
+              )}
+
+              {/* Step B: Upload Assets */}
+              {studioStep === 'assets' && (
+                <AssetUploaderStep
+                  project={activeProject}
+                  onUpdateAssets={(assets) => updateActiveProject({ assets })}
+                />
+              )}
+
+              {/* Step C: Analysis Workspace */}
+              {studioStep === 'analysis' && (
+                <AnalysisWorkspaceStep
+                  project={activeProject}
+                  geminiConfigured={geminiConfigured}
+                  onUpdateAnalysis={(analysis) => updateActiveProject({ analysis })}
+                />
+              )}
+
+              {/* Step D: Camera & Direction Studio */}
+              {studioStep === 'camera' && (
+                <CameraAndSettingsStep
+                  project={activeProject}
+                  models={models}
+                  onUpdateCamera={(cameraDirection) => updateActiveProject({ cameraDirection })}
+                  onUpdatePerformance={(performanceDirection) => updateActiveProject({ performanceDirection })}
+                  onUpdateSettings={(settings) => updateActiveProject({ settings })}
+                />
+              )}
+
+              {/* Step E: Shot Planner & Prompt Output */}
+              {studioStep === 'output' && (
+                <PromptOutputStep
+                  project={activeProject}
+                  models={models}
+                  geminiConfigured={geminiConfigured}
+                  onUpdateProject={updateActiveProject}
+                />
+              )}
+
+              {/* Bottom Step Footer */}
+              <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-white/10">
+                <button
+                  type="button"
+                  disabled={currentStepIdx <= 0}
+                  onClick={() => setStudioStep(studioSteps[currentStepIdx - 1].id)}
+                  className="px-4 py-2 rounded-lg border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-white/5 disabled:opacity-40 whitespace-nowrap shrink-0"
+                >
+                  {t.prevStep}
+                </button>
+                <button
+                  type="button"
+                  disabled={currentStepIdx >= studioSteps.length - 1}
+                  onClick={() => setStudioStep(studioSteps[currentStepIdx + 1].id)}
+                  className="px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-700 disabled:opacity-40 text-white text-xs font-medium whitespace-nowrap shrink-0"
+                >
+                  {t.nextStep}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {activePage === 'projects' && (
+            <MyProjectsPage
+              projects={projects}
+              activeProjectId={activeProject.id}
+              onOpenProject={(proj) => {
+                setActiveProject(proj);
+                setStudioStep('assets');
+                setActivePage('studio');
+              }}
+              onCreateNew={handleCreateNewProject}
+              onDuplicateProject={handleDuplicateProject}
+              onRenameProject={handleRenameProject}
+              onToggleArchiveProject={handleToggleArchive}
+              onDeleteProject={handleDeleteProject}
+            />
+          )}
+
+          {activePage === 'templates' && (
+            <TemplatesPage uiLanguage={appSettings.uiLanguage} onApplyTemplate={handleApplyTemplate} />
+          )}
+
+          {activePage === 'api-hub' && (
+            <ApiHubPage
+              role={appSettings.activeRolePreview}
+              connections={connections}
+              models={models}
+              routing={routing}
+              onUpdateConnections={handleUpdateConnections}
+              onUpdateModels={setModels}
+              onUpdateRouting={handleUpdateRouting}
+            />
+          )}
+
+          {activePage === 'settings' && (
+            <SettingsPage
+              settings={appSettings}
+              onUpdateSettings={handleUpdateAppSettings}
+              onClearLocalData={handleClearLocalData}
+            />
+          )}
+
+          {activePage === 'about' && <AboutPage />}
+        </main>
+      </div>
+    </div>
+  );
+}

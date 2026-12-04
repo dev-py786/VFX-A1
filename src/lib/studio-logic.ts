@@ -1,0 +1,489 @@
+import type {
+  ApiEndpointDefinition,
+  Asset,
+  AssetReference,
+  CameraMovementId,
+  Project,
+  ProjectSettings,
+  PromptDetailMode,
+  ProviderModel,
+  Shot,
+} from '../types/studio';
+import { CAMERA_MOVEMENT_CATALOG, SHOT_TYPE_CATALOG } from './presets';
+
+/**
+ * Re-indexes @imageN, @audioN, and @videoN tags strictly from real existing project assets
+ * so deleting or reordering assets never leaves broken or stale reference numbers.
+ */
+export function reassignAssetRefTags(assets: Asset[]): Asset[] {
+  let imageCounter = 1;
+  let audioCounter = 1;
+  let videoCounter = 1;
+
+  return assets.map((asset) => {
+    if (asset.category === 'character' || asset.category === 'environment') {
+      const refTag = `@image${imageCounter++}`;
+      return { ...asset, refTag };
+    }
+    if (asset.category === 'audio') {
+      const refTag = `@audio${audioCounter++}`;
+      return { ...asset, refTag };
+    }
+    const refTag = `@video${videoCounter++}`;
+    return { ...asset, refTag };
+  });
+}
+
+export function buildAssetReferences(assets: Asset[]): AssetReference[] {
+  return assets.map((asset) => {
+    let mappingLabel = 'Asset Reference';
+    if (asset.category === 'character') mappingLabel = 'Character Identity Reference';
+    else if (asset.category === 'environment') mappingLabel = 'Environment Reference';
+    else if (asset.category === 'audio') mappingLabel = 'Original Music Reference';
+    else if (asset.category === 'video') mappingLabel = asset.videoUsage || 'Cinematic Style Reference';
+
+    return {
+      refTag: asset.refTag,
+      assetId: asset.id,
+      category: asset.category,
+      mappingLabel,
+      roleDescription: asset.roleLabel || asset.name,
+    };
+  });
+}
+
+/**
+ * Generates the mandatory Reference Mapping block placed at the very top of every Final Prompt.
+ */
+export function formatReferenceMappingText(assets: Asset[]): string {
+  if (assets.length === 0) {
+    return 'No project assets attached yet. Upload audio, character, or environment files to bind real @imageN / @audioN references.';
+  }
+
+  const chars = assets.filter((a) => a.category === 'character');
+  const envs = assets.filter((a) => a.category === 'environment');
+  const audios = assets.filter((a) => a.category === 'audio');
+  const videos = assets.filter((a) => a.category === 'video');
+
+  const lines: string[] = [];
+  if (chars.length > 0) {
+    lines.push(
+      `${chars.map((a) => a.refTag).join(', ')} = Character Identity ${chars.length > 1 ? 'References' : 'Reference'} (${chars.map((c) => `${c.refTag}: ${c.roleLabel || c.name}`).join('; ')})`,
+    );
+  }
+  if (envs.length > 0) {
+    lines.push(
+      `${envs.map((a) => a.refTag).join(', ')} = Environment ${envs.length > 1 ? 'References' : 'Reference'} (${envs.map((e) => `${e.refTag}: ${e.roleLabel || e.name}`).join('; ')})`,
+    );
+  }
+  if (audios.length > 0) {
+    lines.push(
+      `${audios.map((a) => a.refTag).join(', ')} = Original Music Reference (${audios.map((a) => a.name).join(', ')})`,
+    );
+  }
+  if (videos.length > 0) {
+    lines.push(
+      `${videos.map((a) => a.refTag).join(', ')} = ${videos.map((v) => `${v.videoUsage || 'Cinematic Style Reference'} (${v.name})`).join('; ')} — visual style only, never replace original music`,
+    );
+  }
+
+  return lines.join('\n');
+}
+
+export interface MovementConflict {
+  pair: [CameraMovementId, CameraMovementId];
+  reason: string;
+}
+
+const CONTRADICTORY_MOVEMENT_PAIRS: Array<[CameraMovementId, CameraMovementId, string]> = [
+  ['dolly-in', 'dolly-out', 'Dolly In and Dolly Out oppose each other within a single continuous movement directive.'],
+  ['push-in', 'pull-back', 'Push In and Pull Back move the camera in opposite directions simultaneously.'],
+  ['pan-left', 'pan-right', 'Pan Left and Pan Right cancel out horizontal axis direction.'],
+  ['tilt-up', 'tilt-down', 'Tilt Up and Tilt Down conflict on vertical pitch direction.'],
+  ['pedestal-up', 'pedestal-down', 'Pedestal Up and Pedestal Down oppose vertical camera elevation.'],
+  ['zoom-in', 'zoom-out', 'Zoom In and Zoom Out oppose optical focal length direction.'],
+  ['handheld', 'gimbal', 'Handheld organic shake conflicts with motorized Gimbal stabilization.'],
+];
+
+export function detectCameraMovementConflicts(movements: CameraMovementId[]): MovementConflict[] {
+  const conflicts: MovementConflict[] = [];
+  const hasStatic = movements.includes('static');
+
+  if (hasStatic && movements.length > 1) {
+    for (const m of movements) {
+      if (m !== 'static' && m !== 'rack-focus') {
+        conflicts.push({
+          pair: ['static', m],
+          reason: `Static / Locked-Off conflicts with ${getMovementLabel(m)}. Remove Static or switch to Rack Focus only.`,
+        });
+      }
+    }
+  }
+
+  for (const [a, b, reason] of CONTRADICTORY_MOVEMENT_PAIRS) {
+    if (movements.includes(a) && movements.includes(b)) {
+      conflicts.push({ pair: [a, b], reason });
+    }
+  }
+
+  return conflicts;
+}
+
+export function getShotTypeLabel(id: string): string {
+  return SHOT_TYPE_CATALOG.find((item) => item.id === id)?.label ?? id;
+}
+
+export function getMovementLabel(id: string): string {
+  return CAMERA_MOVEMENT_CATALOG.find((item) => item.id === id)?.label ?? id;
+}
+
+export function getTargetDurationSec(settings: ProjectSettings): number {
+  if (settings.durationPreset === 'Custom') {
+    const raw = Number(settings.customDurationSec);
+    if (!Number.isFinite(raw) || raw < 2) return 5;
+    return Math.min(180, Math.round(raw * 10) / 10);
+  }
+  return settings.durationPreset;
+}
+
+export function roundTenths(n: number): number {
+  return Math.round(n * 10) / 10;
+}
+
+/**
+ * Ensures shots are strictly contiguous (start == prev.end), have no overlaps or gaps,
+ * and sum cleanly to targetDurationSec.
+ */
+export function normalizeShotsTimeline(shots: Shot[], targetDurationSec: number): Shot[] {
+  if (shots.length === 0) return [];
+  const safeTarget = Math.max(1, roundTenths(targetDurationSec));
+
+  const currentTotal = shots.reduce((sum, s) => sum + Math.max(0.5, s.durationSec || 0.5), 0);
+  const scale = currentTotal > 0 ? safeTarget / currentTotal : 1;
+
+  let cursor = 0;
+  return shots.map((shot, idx) => {
+    const isLast = idx === shots.length - 1;
+    const scaled = isLast
+      ? roundTenths(Math.max(0.5, safeTarget - cursor))
+      : roundTenths(Math.max(0.5, shot.durationSec * scale));
+
+    const startSec = roundTenths(cursor);
+    const endSec = isLast ? safeTarget : roundTenths(startSec + scaled);
+    const durationSec = roundTenths(Math.max(0.5, endSec - startSec));
+    cursor = endSec;
+
+    return {
+      ...shot,
+      shotNumber: idx + 1,
+      startSec,
+      endSec,
+      durationSec,
+    };
+  });
+}
+
+export interface TimelineValidationResult {
+  valid: boolean;
+  totalDurationSec: number;
+  errors: string[];
+}
+
+export function validateShotsTimeline(shots: Shot[], targetDurationSec: number): TimelineValidationResult {
+  const errors: string[] = [];
+  if (shots.length === 0) {
+    return { valid: false, totalDurationSec: 0, errors: ['Shot timeline cannot be empty.'] };
+  }
+
+  let expectedStart = 0;
+  let total = 0;
+  for (let i = 0; i < shots.length; i++) {
+    const s = shots[i];
+    if (s.durationSec <= 0) {
+      errors.push(`Shot #${i + 1} duration must be greater than 0s.`);
+    }
+    if (Math.abs(s.startSec - expectedStart) > 0.15) {
+      errors.push(`Shot #${i + 1} starts at ${s.startSec}s instead of ${roundTenths(expectedStart)}s (gap or overlap detected).`);
+    }
+    if (Math.abs((s.endSec - s.startSec) - s.durationSec) > 0.15) {
+      errors.push(`Shot #${i + 1} end time (${s.endSec}s) does not match start + duration.`);
+    }
+    expectedStart = s.endSec;
+    total = s.endSec;
+  }
+
+  if (Math.abs(total - targetDurationSec) > 0.2) {
+    errors.push(`Total shot duration (${roundTenths(total)}s) does not equal target duration (${targetDurationSec}s).`);
+  }
+
+  return {
+    valid: errors.length === 0,
+    totalDurationSec: roundTenths(total),
+    errors,
+  };
+}
+
+export function buildNegativePrompt(project: Project): string {
+  const baseItems = [
+    'face distortion',
+    'identity drift',
+    'inconsistent clothing or accessories',
+    'inconsistent tattoos or facial marks',
+    'temporal flicker',
+    'extra fingers or malformed hands',
+    'unnatural stiff or robotic posture',
+    'lip-sync mismatch or obscured mouth during vocal delivery',
+    'duplicate people or phantom limbs',
+    'unwanted overlaid text, watermarks, or logos',
+    'abrupt continuity jumps between shots',
+  ];
+
+  const userExtra = project.settings.negativeConstraints
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  return [...baseItems, ...userExtra].join(', ');
+}
+
+export function assembleFinalPrompt(
+  project: Project,
+  detailMode: PromptDetailMode,
+  targetModel?: ProviderModel,
+): string {
+  const refMapping = formatReferenceMappingText(project.assets);
+  const targetSec = getTargetDurationSec(project.settings);
+  const aspect =
+    project.settings.aspectRatio === 'Custom'
+      ? project.settings.customAspectRatio || '16:9'
+      : project.settings.aspectRatio;
+  const style =
+    project.settings.visualStyle === 'Custom'
+      ? project.settings.customVisualStyle || 'Cinematic'
+      : project.settings.visualStyle;
+  const lighting =
+    project.settings.lightingMood === 'Custom'
+      ? project.settings.customLightingMood || 'Natural'
+      : project.settings.lightingMood;
+
+  const chars = project.assets.filter((a) => a.category === 'character');
+  const envs = project.assets.filter((a) => a.category === 'environment');
+  const audios = project.assets.filter((a) => a.category === 'audio');
+  const videos = project.assets.filter((a) => a.category === 'video');
+
+  const charBlock =
+    chars.length > 0
+      ? chars
+          .map((c) => {
+            const traits = [
+              c.characterGuidance?.face && `face: ${c.characterGuidance.face}`,
+              c.characterGuidance?.hair && `hair: ${c.characterGuidance.hair}`,
+              c.characterGuidance?.clothing && `wardrobe: ${c.characterGuidance.clothing}`,
+              c.characterGuidance?.accessories && `accessories: ${c.characterGuidance.accessories}`,
+              c.characterGuidance?.tattoosOrMarks && `marks: ${c.characterGuidance.tattoosOrMarks}`,
+              c.characterGuidance?.fixedIdentityTraits && `fixed traits: ${c.characterGuidance.fixedIdentityTraits}`,
+            ]
+              .filter(Boolean)
+              .join('; ');
+            return `${c.refTag} (${c.roleLabel || c.name})${traits ? ` — ${traits}` : ''}`;
+          })
+          .join(' | ')
+      : 'Preserve consistent single performer identity across all shots without inventing unreferenced facial or wardrobe details.';
+
+  const envBlock =
+    envs.length > 0
+      ? envs
+          .map((e) => {
+            const envTraits = [
+              e.environmentGuidance?.spaceType,
+              e.environmentGuidance?.timeOfDay,
+              e.environmentGuidance?.weather,
+              e.environmentGuidance?.lighting,
+              e.environmentGuidance?.keyElements,
+            ]
+              .filter(Boolean)
+              .join(', ');
+            return `${e.refTag} (${e.roleLabel || e.name})${envTraits ? ` — ${envTraits}` : ''}`;
+          })
+          .join(' | ')
+      : `Cohesive ${style} music video environment with ${lighting} lighting.`;
+
+  const cam = project.cameraDirection;
+  const shotLabels =
+    cam.autoDirection || cam.selectedShotTypes.length === 0
+      ? 'Auto-directed framing progression (Wide establishment to intimate Close-Up)'
+      : cam.selectedShotTypes.map(getShotTypeLabel).join(', ');
+  const movementLabels =
+    cam.autoDirection || cam.selectedMovements.length === 0
+      ? 'Beat-synchronized smooth camera choreography'
+      : cam.selectedMovements.map(getMovementLabel).join(' + ');
+
+  const perf = project.performanceDirection;
+  const perfText =
+    perf.mode === 'Off'
+      ? 'Natural neutral performer presence.'
+      : perf.mode === 'Auto'
+        ? `Authentic music-driven performance aligned to ${project.musicGenreStyle || 'track'} energy, natural hand and head phrasing, avoiding robotic repetition.`
+        : `Hand motion: ${perf.handMotion}; Head & gaze: ${perf.headAndGaze}; Expression: ${perf.facialIntensity}; Body groove: ${perf.bodyMovement}; Camera interaction: ${perf.cameraInteraction}; Energy: ${perf.energyLevel}/10${perf.preventRoboticMotion ? '; strictly natural human micro-motion without robotic loops' : ''}.`;
+
+  const lipSync =
+    project.settings.lipSyncPriority === 'High'
+      ? `HIGH PRIORITY LIP SYNC: Synchronize jaw, lips, and breath cadence tightly to ${audios[0]?.refTag ?? 'the original audio'} vocal syllables; keep mouth clearly visible and unobstructed in vocal shots; preserve exact facial identity across every frame; never replace original vocal audio.`
+      : project.settings.lipSyncPriority === 'Medium'
+        ? `MEDIUM LIP SYNC: Maintain natural vocal mouth timing matching ${audios[0]?.refTag ?? 'the original track'} phrasing during performance cuts.`
+        : 'LIP SYNC OFF: Atmospheric visual storytelling without close vocal synchronization constraints.';
+
+  const shotSummary =
+    project.shots.length > 0
+      ? project.shots
+          .map(
+            (s) =>
+              `[${s.startSec}s-${s.endSec}s | ${getShotTypeLabel(s.shotType)} | ${getMovementLabel(s.movement)}] ${s.subjectAndPerformance} (${s.transition})`,
+          )
+          .join('\n')
+      : 'Single cohesive continuous cinematic performance sequence.';
+
+  const sections: string[] = [
+    `REFERENCE MAPPING:\n${refMapping}`,
+    `PROJECT BRIEF:\nTitle: ${project.name} · Style: ${style} · Genre: ${project.musicGenreStyle || 'Music Video'} · Duration: ${targetSec}s · Aspect Ratio: ${aspect} · Lighting: ${lighting}`,
+    `CHARACTER IDENTITY:\n${charBlock}`,
+    `ENVIRONMENT & CONTINUITY:\n${envBlock}`,
+    `CAMERA & LENS DIRECTION:\nShot Types: ${shotLabels} · Camera Movement: ${movementLabels} · Framing: ${cam.framing} (${cam.headroom} headroom) · Depth of Field: ${cam.depthOfField} · Lens Feel: ${cam.lensFeel}`,
+    `PERFORMANCE & LIP SYNC:\n${perfText}\n${lipSync}`,
+  ];
+
+  if (videos.length > 0) {
+    sections.push(
+      `VISUAL STYLE REFERENCE NOTE:\nUse ${videos.map((v) => v.refTag).join(', ')} strictly for ${videos.map((v) => v.videoUsage || 'cinematic pacing').join(', ')}; keep ${audios[0]?.refTag ?? 'original audio'} as the sole music source.`,
+    );
+  }
+
+  if (detailMode !== 'short') {
+    sections.push(`SHOT TIMELINE (${targetSec}s TOTAL):\n${shotSummary}`);
+  }
+
+  if (detailMode === 'detailed') {
+    sections.push(
+      `QUALITY & OUTPUT DIRECTIVES:\nDetail Level: ${project.settings.detailLevel} · Palette: ${project.settings.colorPaletteMode === 'Custom' ? project.settings.colorPaletteHexes.join(', ') : 'Cohesive cinematic grade'} · ${project.settings.outputPreferences}`,
+    );
+  }
+
+  const neg = buildNegativePrompt(project);
+  if (targetModel && !targetModel.supportsNegativePromptField) {
+    sections.push(`NEGATIVE CONSTRAINTS (INLINE):\nAvoid: ${neg}.`);
+  }
+
+  let assembled = sections.join('\n\n');
+  if (detailMode === 'short' && assembled.length > 900) {
+    assembled = sections.slice(0, 5).join('\n\n');
+  }
+  return assembled;
+}
+
+export function exportShotsToCsv(shots: Shot[]): string {
+  const headers = [
+    'Shot #',
+    'Start (s)',
+    'End (s)',
+    'Duration (s)',
+    'Shot Type',
+    'Camera Movement',
+    'Subject & Performance',
+    'Scene / Lighting / Framing',
+    'Musical Motivation',
+    'Transition',
+  ];
+
+  const escapeCsv = (val: string | number) => {
+    const str = String(val ?? '');
+    if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  };
+
+  const rows = shots.map((s) =>
+    [
+      s.shotNumber,
+      s.startSec,
+      s.endSec,
+      s.durationSec,
+      getShotTypeLabel(s.shotType),
+      getMovementLabel(s.movement),
+      s.subjectAndPerformance,
+      s.sceneLightingFraming,
+      s.musicalMotivation,
+      s.transition,
+    ]
+      .map(escapeCsv)
+      .join(','),
+  );
+
+  return [headers.join(','), ...rows].join('\n');
+}
+
+export interface ParsedOpenApiResult {
+  title: string;
+  version: string;
+  baseUrl: string;
+  endpoints: ApiEndpointDefinition[];
+}
+
+/**
+ * Safely parses OpenAPI JSON specs into static form/endpoint metadata.
+ * Never executes arbitrary scripts, eval, or dynamic imports.
+ */
+export function parseOpenApiSpecSafe(rawText: string): ParsedOpenApiResult {
+  const trimmed = rawText.trim();
+  if (!trimmed) {
+    throw new Error('OpenAPI specification input is empty.');
+  }
+  if (!trimmed.startsWith('{')) {
+    throw new Error('Only strict OpenAPI JSON documents are supported for automated schema import.');
+  }
+
+  const parsed = JSON.parse(trimmed) as Record<string, unknown>;
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Invalid OpenAPI JSON root object.');
+  }
+
+  const info = (parsed.info && typeof parsed.info === 'object' ? parsed.info : {}) as Record<string, unknown>;
+  const servers = Array.isArray(parsed.servers) ? parsed.servers : [];
+  const firstServer = servers[0] && typeof servers[0] === 'object' ? (servers[0] as Record<string, unknown>) : {};
+  const paths = parsed.paths && typeof parsed.paths === 'object' ? (parsed.paths as Record<string, unknown>) : {};
+
+  const endpoints: ApiEndpointDefinition[] = [];
+  const allowedMethods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
+
+  for (const [pathKey, methodsObj] of Object.entries(paths)) {
+    if (!methodsObj || typeof methodsObj !== 'object') continue;
+    for (const [methodKey, opObj] of Object.entries(methodsObj as Record<string, unknown>)) {
+      const upper = methodKey.toUpperCase();
+      if (!allowedMethods.includes(upper as (typeof allowedMethods)[number])) continue;
+      const op = (opObj && typeof opObj === 'object' ? opObj : {}) as Record<string, unknown>;
+      endpoints.push({
+        id: `ep-${endpoints.length + 1}`,
+        name: typeof op.summary === 'string' && op.summary ? op.summary : `${upper} ${pathKey}`,
+        method: upper as ApiEndpointDefinition['method'],
+        path: pathKey,
+        headersTemplate: { 'Content-Type': 'application/json' },
+        queryOrBodySchema: op.requestBody ? 'JSON Request Body defined in OpenAPI' : 'Query / Path parameters',
+        inputMapping: 'Map studio payload fields',
+        outputMapping: 'Map JSON response',
+      });
+      if (endpoints.length >= 25) break;
+    }
+    if (endpoints.length >= 25) break;
+  }
+
+  if (endpoints.length === 0) {
+    throw new Error('No valid HTTP endpoints found under paths in OpenAPI JSON.');
+  }
+
+  return {
+    title: typeof info.title === 'string' ? info.title : 'Imported OpenAPI Service',
+    version: typeof info.version === 'string' ? info.version : 'v1',
+    baseUrl: typeof firstServer.url === 'string' ? firstServer.url : '',
+    endpoints,
+  };
+}

@@ -1,0 +1,277 @@
+import type {
+  AnalysisResult,
+  ApiConnectionMetadata,
+  ApiRequestLog,
+  Asset,
+  Project,
+  PromptDetailMode,
+  PromptVariation,
+  Shot,
+} from '../types/studio';
+import {
+  formatReferenceMappingText,
+  getTargetDurationSec,
+  normalizeShotsTimeline,
+} from '../lib/studio-logic';
+import { getMediaBlob } from '../lib/indexeddb';
+
+export interface ServerHealthStatus {
+  ok: boolean;
+  geminiConfigured: boolean;
+  timestamp: string;
+}
+
+export async function fetchServerHealth(signal?: AbortSignal): Promise<ServerHealthStatus> {
+  const res = await fetch('/api/health', { signal });
+  if (!res.ok) {
+    throw new Error('Could not reach studio backend health endpoint.');
+  }
+  return (await res.json()) as ServerHealthStatus;
+}
+
+export async function fetchHubStatus(
+  envVarNames: string[],
+  signal?: AbortSignal,
+): Promise<{ secretAvailability: Record<string, boolean>; logs: ApiRequestLog[] }> {
+  const qs = encodeURIComponent(envVarNames.filter(Boolean).join(','));
+  const res = await fetch(`/api/hub/status?envVars=${qs}`, { signal });
+  if (!res.ok) {
+    throw new Error('Failed to load API Hub status.');
+  }
+  return (await res.json()) as { secretAvailability: Record<string, boolean>; logs: ApiRequestLog[] };
+}
+
+export async function testHubConnection(
+  conn: ApiConnectionMetadata,
+  signal?: AbortSignal,
+): Promise<{
+  ok: boolean;
+  status?: number;
+  latencyMs?: number;
+  secretConfigured?: boolean;
+  eventId?: string;
+  message: string;
+}> {
+  const res = await fetch('/api/hub/test-connection', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal,
+    body: JSON.stringify({
+      connectionName: conn.name,
+      providerKey: conn.providerKey,
+      baseUrl: conn.baseUrl,
+      protocol: conn.protocol,
+      secretEnvVarName: conn.secretEnvVarName,
+      timeoutMs: conn.timeoutMs,
+    }),
+  });
+  const data = (await res.json()) as {
+    ok: boolean;
+    status?: number;
+    latencyMs?: number;
+    secretConfigured?: boolean;
+    eventId?: string;
+    message?: string;
+  };
+  return {
+    ok: Boolean(data.ok),
+    status: data.status,
+    latencyMs: data.latencyMs,
+    secretConfigured: data.secretConfigured,
+    eventId: data.eventId,
+    message: data.message ?? (res.ok ? 'Connection check completed.' : 'Connection check failed.'),
+  };
+}
+
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result ?? '');
+      const idx = result.indexOf(',');
+      resolve(idx >= 0 ? result.slice(idx + 1) : result);
+    };
+    reader.onerror = () => reject(new Error('Failed to read media file bytes.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+function dataUrlToBase64(dataUrl: string): { mimeType: string; base64: string } | null {
+  const match = /^data:([^;]+);base64,(.+)$/.exec(dataUrl);
+  if (!match) return null;
+  return { mimeType: match[1], base64: match[2] };
+}
+
+async function assetToMediaPart(asset: Asset) {
+  let base64Data: string | undefined;
+  let mimeType = asset.mimeType;
+
+  if (asset.previewDataUrl) {
+    const parsed = dataUrlToBase64(asset.previewDataUrl);
+    if (parsed && ['image/png', 'image/jpeg', 'image/webp'].includes(parsed.mimeType)) {
+      mimeType = parsed.mimeType;
+      base64Data = parsed.base64;
+    }
+  } else if (asset.extractedFrames && asset.extractedFrames.length > 0) {
+    const parsed = dataUrlToBase64(asset.extractedFrames[0]);
+    if (parsed) {
+      mimeType = parsed.mimeType;
+      base64Data = parsed.base64;
+    }
+  } else if (asset.category === 'audio' && asset.audioBlobKey && asset.sizeBytes <= 8 * 1024 * 1024) {
+    const blob = await getMediaBlob(asset.audioBlobKey);
+    if (blob) {
+      base64Data = await blobToBase64(blob);
+    }
+  }
+
+  const guidanceParts = [
+    asset.description,
+    asset.shotFramingNote && `Framing: ${asset.shotFramingNote}`,
+    asset.videoUsage && `Video Usage: ${asset.videoUsage}`,
+    asset.characterGuidance &&
+      `Character Guidance: face=${asset.characterGuidance.face}, hair=${asset.characterGuidance.hair}, clothes=${asset.characterGuidance.clothing}, accessories=${asset.characterGuidance.accessories}, marks=${asset.characterGuidance.tattoosOrMarks}, fixed=${asset.characterGuidance.fixedIdentityTraits}`,
+    asset.environmentGuidance &&
+      `Environment Guidance: space=${asset.environmentGuidance.spaceType}, time=${asset.environmentGuidance.timeOfDay}, weather=${asset.environmentGuidance.weather}, palette=${asset.environmentGuidance.colorPalette}, lighting=${asset.environmentGuidance.lighting}, elements=${asset.environmentGuidance.keyElements}`,
+  ].filter(Boolean);
+
+  return {
+    refTag: asset.refTag,
+    category: asset.category,
+    name: asset.name,
+    roleLabel: asset.roleLabel,
+    mimeType,
+    base64Data,
+    guidanceText: guidanceParts.join(' | ').slice(0, 950),
+  };
+}
+
+export async function analyzeProjectWithServer(
+  project: Project,
+  modelName?: string,
+  signal?: AbortSignal,
+): Promise<{ modelUsed: string; analysis: AnalysisResult }> {
+  const parts = await Promise.all(project.assets.map(assetToMediaPart));
+
+  const res = await fetch('/api/ai/analyze', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal,
+    body: JSON.stringify({
+      projectName: project.name,
+      musicGenreStyle: project.musicGenreStyle,
+      outputLanguage:
+        project.settings.outputLanguage === 'Custom'
+          ? project.settings.customOutputLanguage || 'English'
+          : project.settings.outputLanguage,
+      modelName,
+      assets: parts,
+    }),
+  });
+
+  const data = (await res.json()) as {
+    ok: boolean;
+    modelUsed?: string;
+    message?: string;
+    analysis?: {
+      warnings: string[];
+      characterFindings: AnalysisResult['characterFindings'];
+      environmentFindings: AnalysisResult['environmentFindings'];
+      audioFindings: AnalysisResult['audioFindings'];
+      videoFindings: AnalysisResult['videoFindings'];
+    };
+  };
+
+  if (!res.ok || !data.ok || !data.analysis) {
+    throw new Error(data.message || 'AI analysis failed.');
+  }
+
+  return {
+    modelUsed: data.modelUsed ?? 'gemini-4-hydrogen',
+    analysis: {
+      status: 'succeeded',
+      analyzedAt: new Date().toISOString(),
+      providerUsed: 'Gemini Server-Side Adapter',
+      modelUsed: data.modelUsed ?? 'gemini-4-hydrogen',
+      warnings: data.analysis.warnings,
+      characterFindings: data.analysis.characterFindings,
+      environmentFindings: data.analysis.environmentFindings,
+      audioFindings: data.analysis.audioFindings,
+      videoFindings: data.analysis.videoFindings,
+    },
+  };
+}
+
+export async function generatePromptsWithServer(
+  project: Project,
+  detailMode: PromptDetailMode,
+  modelName?: string,
+  signal?: AbortSignal,
+): Promise<{
+  modelUsed: string;
+  finalPrompt: string;
+  negativePrompt: string;
+  shots: Shot[];
+  variations: PromptVariation[];
+}> {
+  const targetDurationSec = getTargetDurationSec(project.settings);
+  const referenceMappingText = formatReferenceMappingText(project.assets);
+  const outputLanguage =
+    project.settings.outputLanguage === 'Custom'
+      ? project.settings.customOutputLanguage || 'English'
+      : project.settings.outputLanguage;
+
+  const projectSummary = {
+    name: project.name,
+    description: project.description,
+    musicGenreStyle: project.musicGenreStyle,
+    settings: project.settings,
+    cameraDirection: project.cameraDirection,
+    performanceDirection: project.performanceDirection,
+    analysisSummary: {
+      character: project.analysis.characterFindings.map((f) => `${f.label}: ${f.value}`),
+      environment: project.analysis.environmentFindings.map((f) => `${f.label}: ${f.value}`),
+      audio: project.analysis.audioFindings.map((f) => `${f.label}: ${f.value}`),
+      video: project.analysis.videoFindings.map((f) => `${f.label}: ${f.value}`),
+    },
+    existingShots: project.shots,
+  };
+
+  const res = await fetch('/api/ai/generate-prompts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal,
+    body: JSON.stringify({
+      projectSummaryJson: JSON.stringify(projectSummary).slice(0, 28000),
+      referenceMappingText,
+      targetDurationSec,
+      outputLanguage,
+      detailMode,
+      modelName,
+    }),
+  });
+
+  const data = (await res.json()) as {
+    ok: boolean;
+    modelUsed?: string;
+    message?: string;
+    bundle?: {
+      finalPrompt: string;
+      negativePrompt: string;
+      shots: Shot[];
+      variations: PromptVariation[];
+    };
+  };
+
+  if (!res.ok || !data.ok || !data.bundle) {
+    throw new Error(data.message || 'Prompt generation failed.');
+  }
+
+  return {
+    modelUsed: data.modelUsed ?? 'gemini-4-hydrogen',
+    finalPrompt: data.bundle.finalPrompt,
+    negativePrompt: data.bundle.negativePrompt,
+    shots: normalizeShotsTimeline(data.bundle.shots, targetDurationSec),
+    variations: data.bundle.variations,
+  };
+}

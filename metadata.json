@@ -1,0 +1,6 @@
+{
+  "name": "FARAZ_VFX AI – Cinematic Music Video Prompt Studio",
+  "description": "Cinematic music video directing assistant, shot planner, reference mapper, and prompt studio powered by Gemini.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

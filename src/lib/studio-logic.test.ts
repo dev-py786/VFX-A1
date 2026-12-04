@@ -1,0 +1,216 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  assembleFinalPrompt,
+  detectCameraMovementConflicts,
+  exportShotsToCsv,
+  formatReferenceMappingText,
+  normalizeShotsTimeline,
+  parseOpenApiSpecSafe,
+  reassignAssetRefTags,
+  validateShotsTimeline,
+} from './studio-logic';
+import { DEFAULT_PROJECT_SETTINGS } from './presets';
+import type { Asset, Project, Shot } from '../types/studio';
+
+function makeAsset(overrides: Partial<Asset>): Asset {
+  return {
+    id: overrides.id ?? 'a1',
+    projectId: 'p1',
+    category: overrides.category ?? 'character',
+    refTag: overrides.refTag ?? '@image1',
+    name: overrides.name ?? 'file.png',
+    mimeType: overrides.mimeType ?? 'image/png',
+    sizeBytes: 1024,
+    roleLabel: overrides.roleLabel ?? 'Lead Artist',
+    processingStatus: 'ready',
+    ...overrides,
+  };
+}
+
+test('reassignAssetRefTags dynamically reindexes @imageN, @audioN, @videoN without gaps after deletion', () => {
+  const initial: Asset[] = [
+    makeAsset({ id: 'c1', category: 'character', refTag: '@image1', roleLabel: 'Singer Front' }),
+    makeAsset({ id: 'c2', category: 'character', refTag: '@image2', roleLabel: 'Singer Profile' }),
+    makeAsset({ id: 'e1', category: 'environment', refTag: '@image3', roleLabel: 'Neon Alley' }),
+    makeAsset({ id: 'a1', category: 'audio', refTag: '@audio1', name: 'track.mp3', mimeType: 'audio/mpeg' }),
+    makeAsset({ id: 'v1', category: 'video', refTag: '@video1', name: 'ref.mp4', mimeType: 'video/mp4', videoUsage: 'Edit Rhythm' }),
+  ];
+
+  // Simulate deleting @image1 (c1)
+  const afterDelete = reassignAssetRefTags(initial.filter((a) => a.id !== 'c1'));
+  assert.deepEqual(
+    afterDelete.map((a) => a.refTag),
+    ['@image1', '@image2', '@audio1', '@video1'],
+  );
+
+  const mapping = formatReferenceMappingText(afterDelete);
+  assert.match(mapping, /@image1 = Character Identity Reference/);
+  assert.match(mapping, /@image2 = Environment Reference/);
+  assert.match(mapping, /@audio1 = Original Music Reference/);
+  assert.match(mapping, /@video1 = Edit Rhythm/);
+});
+
+test('detectCameraMovementConflicts catches static + orbit and opposing dolly directions', () => {
+  const conflicts1 = detectCameraMovementConflicts(['static', 'orbit']);
+  assert.equal(conflicts1.length, 1);
+
+  const conflicts2 = detectCameraMovementConflicts(['dolly-in', 'dolly-out', 'handheld', 'gimbal']);
+  assert.equal(conflicts2.length, 2);
+
+  // Static + rack focus is valid (optical focus pull on locked tripod)
+  const validStaticRack = detectCameraMovementConflicts(['static', 'rack-focus']);
+  assert.equal(validStaticRack.length, 0);
+});
+
+test('normalizeShotsTimeline produces strictly contiguous intervals matching target duration', () => {
+  const rawShots: Shot[] = [
+    {
+      id: 's1',
+      shotNumber: 1,
+      startSec: 0,
+      endSec: 4,
+      durationSec: 4,
+      shotType: 'wide-shot',
+      movement: 'dolly-in',
+      subjectAndPerformance: 'Artist enters',
+      sceneLightingFraming: 'Low-key backlight',
+      musicalMotivation: 'Intro bar',
+      transition: 'Hard Cut',
+    },
+    {
+      id: 's2',
+      shotNumber: 2,
+      startSec: 5, // deliberate gap
+      endSec: 12,
+      durationSec: 6,
+      shotType: 'close-up',
+      movement: 'push-in',
+      subjectAndPerformance: 'Chorus vocal',
+      sceneLightingFraming: 'Key light on eyes',
+      musicalMotivation: 'Chorus drop',
+      transition: 'Beat Cut',
+    },
+  ];
+
+  const normalized = normalizeShotsTimeline(rawShots, 15);
+  const validation = validateShotsTimeline(normalized, 15);
+  assert.equal(validation.valid, true);
+  assert.equal(validation.totalDurationSec, 15);
+  assert.equal(normalized[0].startSec, 0);
+  assert.equal(normalized[0].endSec, normalized[1].startSec);
+  assert.equal(normalized[1].endSec, 15);
+});
+
+test('assembleFinalPrompt puts Reference Mapping first and injects inline negative constraints when model lacks negative field', () => {
+  const project: Project = {
+    id: 'proj-1',
+    ownerId: 'local-user',
+    name: 'Midnight Pulse',
+    description: 'Synthwave ballad',
+    musicGenreStyle: 'Synthwave',
+    status: 'Draft',
+    createdAt: '2026-12-03T00:00:00Z',
+    updatedAt: '2026-12-03T00:00:00Z',
+    isDemo: true,
+    assets: [
+      makeAsset({ id: 'c1', category: 'character', refTag: '@image1', roleLabel: 'Lead Vocalist' }),
+      makeAsset({ id: 'a1', category: 'audio', refTag: '@audio1', name: 'midnight.mp3', mimeType: 'audio/mpeg' }),
+    ],
+    cameraDirection: {
+      autoDirection: false,
+      selectedShotTypes: ['close-up'],
+      selectedMovements: ['dolly-in'],
+      framing: 'Rule of Thirds',
+      headroom: 'Standard',
+      depthOfField: 'Shallow',
+      lensFeel: 'Portrait / Telephoto',
+    },
+    performanceDirection: {
+      mode: 'Auto',
+      handMotion: 'Auto',
+      headAndGaze: 'Auto',
+      facialIntensity: 'Auto',
+      bodyMovement: 'Auto',
+      cameraInteraction: 'Auto',
+      energyLevel: 7,
+      preventRoboticMotion: true,
+    },
+    settings: { ...DEFAULT_PROJECT_SETTINGS, durationPreset: 10 },
+    analysis: {
+      status: 'idle',
+      warnings: [],
+      characterFindings: [],
+      environmentFindings: [],
+      audioFindings: [],
+      videoFindings: [],
+    },
+    shots: [],
+    promptVersions: [],
+    activePromptDraft: {
+      detailMode: 'standard',
+      referenceMappingText: '',
+      finalPrompt: '',
+      negativePrompt: '',
+      variations: [],
+    },
+  };
+
+  const prompt = assembleFinalPrompt(project, 'standard', {
+    id: 'm1',
+    providerId: 'p1',
+    modelId: 'm1',
+    displayName: 'Target',
+    supportedInputs: ['text'],
+    outputType: 'video',
+    maxPromptChars: 1500,
+    maxFileSizeMb: 20,
+    supportsJson: false,
+    supportsSeed: false,
+    supportsNegativePromptField: false,
+    enabled: true,
+    notes: '',
+  });
+
+  assert.equal(prompt.startsWith('REFERENCE MAPPING:'), true);
+  assert.match(prompt, /@image1 = Character Identity Reference/);
+  assert.match(prompt, /NEGATIVE CONSTRAINTS \(INLINE\):/);
+});
+
+test('exportShotsToCsv escapes commas and quotes cleanly', () => {
+  const csv = exportShotsToCsv([
+    {
+      id: 's1',
+      shotNumber: 1,
+      startSec: 0,
+      endSec: 5,
+      durationSec: 5,
+      shotType: 'close-up',
+      movement: 'static',
+      subjectAndPerformance: 'Artist sings, softly',
+      sceneLightingFraming: 'Warm "key" light',
+      musicalMotivation: 'Verse 1',
+      transition: 'Hard Cut',
+    },
+  ]);
+  assert.match(csv, /"Artist sings, softly"/);
+  assert.match(csv, /"Warm ""key"" light"/);
+});
+
+test('parseOpenApiSpecSafe extracts REST endpoints safely without code execution', () => {
+  const spec = JSON.stringify({
+    openapi: '3.0.0',
+    info: { title: 'Video Align API', version: '1.2' },
+    servers: [{ url: 'https://api.example.com' }],
+    paths: {
+      '/v1/align': {
+        post: { summary: 'Align Vocals', requestBody: { required: true } },
+      },
+    },
+  });
+  const result = parseOpenApiSpecSafe(spec);
+  assert.equal(result.title, 'Video Align API');
+  assert.equal(result.endpoints.length, 1);
+  assert.equal(result.endpoints[0].method, 'POST');
+  assert.equal(result.endpoints[0].path, '/v1/align');
+});
