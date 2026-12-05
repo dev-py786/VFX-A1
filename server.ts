@@ -10,7 +10,7 @@ import {
   runGeminiPromptAndShotGeneration,
   runGeminiReferenceAnalysis,
 } from './server/gemini-adapter.ts';
-import { safeOutboundFetch, validateOutboundUrl, validateSecretEnvVarName } from './server/ssrf.ts';
+import { safeOutboundFetch, validateOutboundUrl } from './server/ssrf.ts';
 
 interface ServerRequestLog {
   id: string;
@@ -39,7 +39,37 @@ function pushLog(entry: Omit<ServerRequestLog, 'id' | 'eventId' | 'timestamp'>) 
 
 const app = express();
 app.disable('x-powered-by');
-app.use(express.json({ limit: '25mb' }));
+app.use(express.json({ limit: '40mb' }));
+
+// Small per-process abuse guard. Use a shared limiter (e.g. Redis) before horizontal
+// scaling; never trust X-Forwarded-For unless the deployment explicitly configures a proxy.
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+function rateLimit(maxRequests: number, windowMs: number) {
+  return (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const key = req.ip || req.socket.remoteAddress || 'unknown';
+    const now = Date.now();
+    const bucket = rateBuckets.get(key);
+    if (!bucket || bucket.resetAt <= now) {
+      rateBuckets.set(key, { count: 1, resetAt: now + windowMs });
+      next();
+      return;
+    }
+    if (bucket.count >= maxRequests) {
+      res.setHeader('Retry-After', String(Math.ceil((bucket.resetAt - now) / 1000)));
+      res.status(429).json({ ok: false, message: 'Rate limit exceeded. Please retry later.' });
+      return;
+    }
+    bucket.count += 1;
+    next();
+  };
+}
+
+// Periodically discard expired buckets to keep memory bounded.
+const rateLimitCleanup = setInterval(() => {
+  const now = Date.now();
+  for (const [key, value] of rateBuckets) if (value.resetAt <= now) rateBuckets.delete(key);
+}, 60_000);
+rateLimitCleanup.unref();
 
 // Health check (exposes boolean availability only, never key values)
 app.get('/api/health', (_req, res) => {
@@ -51,27 +81,12 @@ app.get('/api/health', (_req, res) => {
 });
 
 // API Hub runtime status & sanitized request logs
-app.get('/api/hub/status', (req, res) => {
-  const envNamesParam = typeof req.query.envVars === 'string' ? req.query.envVars : '';
-  const requestedVars = envNamesParam
-    .split(',')
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0)
-    .slice(0, 20);
-
-  const secretAvailability: Record<string, boolean> = {
-    GEMINI_API_KEY: isGeminiConfigured(),
-  };
-
-  for (const varName of requestedVars) {
-    if (validateSecretEnvVarName(varName)) {
-      const val = process.env[varName];
-      secretAvailability[varName] = Boolean(val && val.trim().length > 0);
-    }
-  }
-
+app.get('/api/hub/status', (_req, res) => {
+  // Only expose the availability of the single built-in provider secret.
+  // Arbitrary environment-variable enumeration is intentionally unsupported.
+  res.setHeader('Cache-Control', 'no-store');
   res.json({
-    secretAvailability,
+    secretAvailability: { GEMINI_API_KEY: isGeminiConfigured() },
     logs: requestLogs,
   });
 });
@@ -81,11 +96,10 @@ const TestConnectionSchema = z.object({
   providerKey: z.string().min(1).max(60),
   baseUrl: z.string().max(500).optional().default(''),
   protocol: z.enum(['REST/JSON', 'GraphQL', 'WebSocket', 'Webhook']),
-  secretEnvVarName: z.string().max(80).optional().default(''),
   timeoutMs: z.number().int().min(1000).max(60000).optional().default(8000),
 });
 
-app.post('/api/hub/test-connection', async (req, res) => {
+app.post('/api/hub/test-connection', rateLimit(20, 60_000), async (req, res) => {
   const started = Date.now();
   const parsed = TestConnectionSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -93,7 +107,7 @@ app.post('/api/hub/test-connection', async (req, res) => {
     return;
   }
 
-  const { connectionName, providerKey, baseUrl, protocol, secretEnvVarName, timeoutMs } = parsed.data;
+  const { connectionName, providerKey, baseUrl, protocol, timeoutMs } = parsed.data;
 
   if (protocol !== 'REST/JSON') {
     const log = pushLog({
@@ -153,24 +167,13 @@ app.post('/api/hub/test-connection', async (req, res) => {
     return;
   }
 
-  let secretConfigured = true;
-  const headers: Record<string, string> = { Accept: 'application/json' };
-  if (secretEnvVarName.trim()) {
-    if (!validateSecretEnvVarName(secretEnvVarName)) {
-      res.status(400).json({ ok: false, message: 'Invalid Secret Env Var name format.' });
-      return;
-    }
-    const secretValue = process.env[secretEnvVarName.trim()];
-    secretConfigured = Boolean(secretValue && secretValue.trim().length > 0);
-    if (secretConfigured && secretValue) {
-      headers['Authorization'] = `Bearer ${secretValue}`;
-    }
-  }
-
+  // A user-controlled URL must never receive an arbitrary server environment secret.
+  // This endpoint is a public connectivity probe only; authenticated provider calls
+  // must be implemented through a fixed, server-owned provider adapter.
   try {
     const probe = await safeOutboundFetch(urlCheck.normalizedUrl!, {
       method: 'GET',
-      headers,
+      headers: { Accept: 'application/json' },
       timeoutMs,
     });
     const log = pushLog({
@@ -178,13 +181,13 @@ app.post('/api/hub/test-connection', async (req, res) => {
       taskType: 'connection_test',
       durationMs: probe.latencyMs,
       status: probe.ok ? 'succeeded' : 'failed',
-      message: `HTTP ${probe.status} from ${urlCheck.hostname} (${secretConfigured ? 'Secret bound' : 'No server secret set'})`,
+      message: `HTTP ${probe.status} from ${urlCheck.hostname}; no server Secret was sent.`,
     });
     res.json({
       ok: probe.ok,
       status: probe.status,
       latencyMs: probe.latencyMs,
-      secretConfigured,
+      secretConfigured: false,
       eventId: log.eventId,
       message: log.message,
     });
@@ -197,7 +200,7 @@ app.post('/api/hub/test-connection', async (req, res) => {
       status: 'failed',
       message: msg,
     });
-    res.status(502).json({ ok: false, eventId: log.eventId, secretConfigured, message: msg });
+    res.status(502).json({ ok: false, eventId: log.eventId, secretConfigured: false, message: msg });
   }
 });
 
@@ -209,7 +212,7 @@ const AnalyzeRequestSchema = z.object({
   assets: z.array(MediaPartInputSchema).max(16),
 });
 
-app.post('/api/ai/analyze', async (req, res) => {
+app.post('/api/ai/analyze', rateLimit(8, 60_000), async (req, res) => {
   const started = Date.now();
   if (!isGeminiConfigured()) {
     const log = pushLog({
@@ -255,7 +258,7 @@ app.post('/api/ai/analyze', async (req, res) => {
     res.status(502).json({
       ok: false,
       eventId: log.eventId,
-      message: `AI analysis could not be completed (${log.eventId}). ${msg}`,
+      message: `AI analysis could not be completed (${log.eventId}). Check server logs and provider configuration.`,
     });
   }
 });
@@ -269,7 +272,7 @@ const GenerateRequestSchema = z.object({
   modelName: z.string().max(80).optional(),
 });
 
-app.post('/api/ai/generate-prompts', async (req, res) => {
+app.post('/api/ai/generate-prompts', rateLimit(12, 60_000), async (req, res) => {
   const started = Date.now();
   if (!isGeminiConfigured()) {
     const log = pushLog({
@@ -315,7 +318,7 @@ app.post('/api/ai/generate-prompts', async (req, res) => {
     res.status(502).json({
       ok: false,
       eventId: log.eventId,
-      message: `Prompt generation failed (${log.eventId}). ${msg}`,
+      message: `Prompt generation failed (${log.eventId}). Check server logs and provider configuration.`,
     });
   }
 });
