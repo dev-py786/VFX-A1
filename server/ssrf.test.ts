@@ -28,6 +28,13 @@ test('validateOutboundUrl allows clean public https URLs', () => {
   assert.equal(res.hostname, 'api.example.com');
 });
 
+test('isPrivateOrBlockedIp blocks reserved, documentation and benchmarking ranges', () => {
+  for (const ip of ['192.0.2.10', '198.51.100.4', '203.0.113.8', '198.18.0.1', '192.0.0.9']) {
+    assert.equal(isPrivateOrBlockedIp(ip), true, `Expected reserved IP to be blocked: ${ip}`);
+  }
+  assert.equal(isPrivateOrBlockedIp('1.1.1.1'), false);
+});
+
 test('isPrivateOrBlockedIp handles IPv4-mapped IPv6 addresses', () => {
   assert.equal(isPrivateOrBlockedIp('::ffff:127.0.0.1'), true);
   assert.equal(isPrivateOrBlockedIp('::ffff:169.254.169.254'), true);
