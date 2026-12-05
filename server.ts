@@ -253,7 +253,7 @@ app.post('/api/ai/analyze', rateLimit(8, 60_000), async (req, res) => {
       taskType: 'reference_analysis',
       durationMs: Date.now() - started,
       status: 'failed',
-      message: msg.slice(0, 220),
+      message: 'Provider request failed. Details are withheld from public API logs.',
     });
     res.status(502).json({
       ok: false,
