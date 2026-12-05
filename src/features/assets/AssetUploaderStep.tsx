@@ -20,7 +20,7 @@ interface AssetUploaderStepProps {
   onUpdateAssets: (assets: Asset[]) => void;
 }
 
-const MAX_AUDIO_MB = 25;
+const MAX_AUDIO_MB = 15;
 const MAX_IMAGE_MB = 10;
 const MAX_VIDEO_MB = 40;
 
