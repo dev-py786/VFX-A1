@@ -61,7 +61,7 @@ export function ApiHubPage({
   const [newBaseUrl, setNewBaseUrl] = useState('');
   const [newApiVersion, setNewApiVersion] = useState('v1');
   const [newModelName, setNewModelName] = useState('');
-  const [newAuthMethod, setNewAuthMethod] = useState<AuthMethod>('Secret Reference');
+  const [newAuthMethod, setNewAuthMethod] = useState<AuthMethod>('None');
   const [newSecretVar, setNewSecretVar] = useState('');
   const [newTimeoutMs, setNewTimeoutMs] = useState(15000);
   const [newRetryCount, setNewRetryCount] = useState(1);
@@ -74,8 +74,7 @@ export function ApiHubPage({
 
   const refreshHubStatus = async () => {
     try {
-      const envVars = connections.map((c) => c.secretEnvVarName).filter(Boolean);
-      const data = await fetchHubStatus(envVars);
+      const data = await fetchHubStatus([]);
       setSecretAvailability(data.secretAvailability);
       setLogs(data.logs);
     } catch {
@@ -158,7 +157,7 @@ export function ApiHubPage({
       apiVersion: newApiVersion.trim() || 'v1',
       modelName: newModelName.trim() || 'default',
       authMethod: newAuthMethod,
-      secretEnvVarName: newAuthMethod === 'None' ? '' : newSecretVar.trim().toUpperCase(),
+      secretEnvVarName: '',
       timeoutMs: newTimeoutMs,
       retryCount: newRetryCount,
       rateLimitRpm: newRateLimitRpm,
@@ -448,11 +447,11 @@ export function ApiHubPage({
                   onChange={(e) => setNewAuthMethod(e.target.value as AuthMethod)}
                   className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100"
                 >
-                  <option value="Secret Reference">Server Secret Reference</option>
-                  <option value="Bearer Token">Bearer Token (via Server Secret)</option>
-                  <option value="API Key Header">API Key Header (via Server Secret)</option>
-                  <option value="OAuth2">OAuth2</option>
-                  <option value="None">None (Public Endpoint)</option>
+                  <option value="None">None — public connectivity probe only</option>
+                  <option value="Secret Reference" disabled>Server Secret Reference (not enabled yet)</option>
+                  <option value="Bearer Token" disabled>Bearer Token (not enabled yet)</option>
+                  <option value="API Key Header" disabled>API Key Header (not enabled yet)</option>
+                  <option value="OAuth2" disabled>OAuth2 (not enabled yet)</option>
                 </select>
               </label>
             </div>
@@ -470,6 +469,9 @@ export function ApiHubPage({
               />
             </label>
 
+            <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-800 dark:text-amber-200">
+              External connection tests currently send no credentials. Secret-backed requests are intentionally disabled until an authenticated, provider-specific server adapter is configured. Never paste API keys into this form.
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <label className="block">
                 <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">API Version</span>
@@ -490,19 +492,9 @@ export function ApiHubPage({
                   className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs font-mono-tabular text-slate-900 dark:text-zinc-100"
                 />
               </label>
-              <label className="block">
-                <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">
-                  Secret Env Var Name (No key values!)
-                </span>
-                <input
-                  type="text"
-                  disabled={newAuthMethod === 'None'}
-                  value={newSecretVar}
-                  onChange={(e) => setNewSecretVar(e.target.value)}
-                  placeholder="e.g., CUSTOM_PROVIDER_KEY"
-                  className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs font-mono-tabular text-slate-900 dark:text-zinc-100 disabled:opacity-50"
-                />
-              </label>
+              <div className="flex items-end text-xs text-slate-500 dark:text-zinc-400">
+                Secret management is not available for custom providers in this build.
+              </div>
             </div>
 
             <div className="grid grid-cols-3 gap-3">

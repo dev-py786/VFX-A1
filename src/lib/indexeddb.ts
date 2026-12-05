@@ -156,7 +156,11 @@ export async function loadApiConnections(): Promise<ApiConnectionMetadata[]> {
       const req = tx.objectStore(STORE_META).get('api_connections');
       req.onsuccess = () => {
         const stored = req.result as ApiConnectionMetadata[] | undefined;
-        resolve(stored && stored.length > 0 ? stored : DEFAULT_CONNECTIONS);
+        resolve(
+          stored && stored.length > 0
+            ? stored.map((connection) => ({ ...connection, authMethod: 'None' as const, secretEnvVarName: '', secretConfiguredOnServer: false }))
+            : DEFAULT_CONNECTIONS,
+        );
       };
       req.onerror = () => resolve(DEFAULT_CONNECTIONS);
     });
@@ -170,7 +174,12 @@ export async function saveApiConnections(connections: ApiConnectionMetadata[]): 
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(STORE_META, 'readwrite');
     // Strip any accidental secret fields defensively before storing locally
-    const sanitized = connections.map((c) => ({ ...c }));
+    const sanitized = connections.map((c) => ({
+      ...c,
+      authMethod: 'None' as const,
+      secretEnvVarName: '',
+      secretConfiguredOnServer: false,
+    }));
     tx.objectStore(STORE_META).put(sanitized, 'api_connections');
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);

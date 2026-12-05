@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "fix/**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Type check
+        run: bun run lint
+      - name: Unit tests
+        run: bun run test
+      - name: Production build
+        run: bun run build
+
+  windows-installer:
+    runs-on: windows-latest
+    needs: verify
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install project and desktop dependencies
+        run: npm install --no-save --no-package-lock --no-audit --no-fund --legacy-peer-deps electron electron-builder tsx
+      - name: Build web application
+        run: npm run build
+      - name: Package Windows x64 installer
+        run: npx electron-builder --win nsis --x64 --publish never
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: FARAZ-VFX-AI-Studio-Windows-x64
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 14

@@ -104,6 +104,7 @@ function dataUrlToBase64(dataUrl: string): { mimeType: string; base64: string } 
 
 async function assetToMediaPart(asset: Asset) {
   let base64Data: string | undefined;
+  let framesData: string[] | undefined;
   let mimeType = asset.mimeType;
 
   if (asset.previewDataUrl) {
@@ -113,12 +114,13 @@ async function assetToMediaPart(asset: Asset) {
       base64Data = parsed.base64;
     }
   } else if (asset.extractedFrames && asset.extractedFrames.length > 0) {
-    const parsed = dataUrlToBase64(asset.extractedFrames[0]);
-    if (parsed) {
-      mimeType = parsed.mimeType;
-      base64Data = parsed.base64;
-    }
-  } else if (asset.category === 'audio' && asset.audioBlobKey && asset.sizeBytes <= 8 * 1024 * 1024) {
+    framesData = asset.extractedFrames
+      .slice(0, 6)
+      .map(dataUrlToBase64)
+      .filter((item): item is { mimeType: string; base64: string } => Boolean(item && item.mimeType === 'image/jpeg'))
+      .map((item) => item.base64);
+    mimeType = 'video/mp4';
+  } else if (asset.category === 'audio' && asset.audioBlobKey && asset.sizeBytes <= 15 * 1024 * 1024) {
     const blob = await getMediaBlob(asset.audioBlobKey);
     if (blob) {
       base64Data = await blobToBase64(blob);
@@ -142,6 +144,7 @@ async function assetToMediaPart(asset: Asset) {
     roleLabel: asset.roleLabel,
     mimeType,
     base64Data,
+    framesData,
     guidanceText: guidanceParts.join(' | ').slice(0, 950),
   };
 }
@@ -152,21 +155,25 @@ export async function analyzeProjectWithServer(
   signal?: AbortSignal,
 ): Promise<{ modelUsed: string; analysis: AnalysisResult }> {
   const parts = await Promise.all(project.assets.map(assetToMediaPart));
+  const requestBody = JSON.stringify({
+    projectName: project.name,
+    musicGenreStyle: project.musicGenreStyle,
+    outputLanguage:
+      project.settings.outputLanguage === 'Custom'
+        ? project.settings.customOutputLanguage || 'English'
+        : project.settings.outputLanguage,
+    modelName,
+    assets: parts,
+  });
+  if (new Blob([requestBody]).size > 38 * 1024 * 1024) {
+    throw new Error('Selected media exceeds the 38 MB total analysis request limit. Remove or reduce some assets, then retry.');
+  }
 
   const res = await fetch('/api/ai/analyze', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     signal,
-    body: JSON.stringify({
-      projectName: project.name,
-      musicGenreStyle: project.musicGenreStyle,
-      outputLanguage:
-        project.settings.outputLanguage === 'Custom'
-          ? project.settings.customOutputLanguage || 'English'
-          : project.settings.outputLanguage,
-      modelName,
-      assets: parts,
-    }),
+    body: requestBody,
   });
 
   const data = (await res.json()) as {
