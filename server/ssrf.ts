@@ -98,7 +98,7 @@ export function validateOutboundUrl(rawUrl: string): UrlValidationResult {
     return { valid: false, error: 'Embedded URL credentials are not permitted.' };
   }
 
-  const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
   if (!hostname) {
     return { valid: false, error: 'URL hostname is missing.' };
   }
