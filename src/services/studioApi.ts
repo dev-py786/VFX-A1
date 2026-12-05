@@ -104,6 +104,7 @@ function dataUrlToBase64(dataUrl: string): { mimeType: string; base64: string } 
 
 async function assetToMediaPart(asset: Asset) {
   let base64Data: string | undefined;
+  let framesData: string[] | undefined;
   let mimeType = asset.mimeType;
 
   if (asset.previewDataUrl) {
@@ -113,12 +114,13 @@ async function assetToMediaPart(asset: Asset) {
       base64Data = parsed.base64;
     }
   } else if (asset.extractedFrames && asset.extractedFrames.length > 0) {
-    const parsed = dataUrlToBase64(asset.extractedFrames[0]);
-    if (parsed) {
-      mimeType = parsed.mimeType;
-      base64Data = parsed.base64;
-    }
-  } else if (asset.category === 'audio' && asset.audioBlobKey && asset.sizeBytes <= 8 * 1024 * 1024) {
+    framesData = asset.extractedFrames
+      .slice(0, 6)
+      .map(dataUrlToBase64)
+      .filter((item): item is { mimeType: string; base64: string } => Boolean(item && item.mimeType === 'image/jpeg'))
+      .map((item) => item.base64);
+    mimeType = 'video/mp4';
+  } else if (asset.category === 'audio' && asset.audioBlobKey && asset.sizeBytes <= 15 * 1024 * 1024) {
     const blob = await getMediaBlob(asset.audioBlobKey);
     if (blob) {
       base64Data = await blobToBase64(blob);
@@ -142,6 +144,7 @@ async function assetToMediaPart(asset: Asset) {
     roleLabel: asset.roleLabel,
     mimeType,
     base64Data,
+    framesData,
     guidanceText: guidanceParts.join(' | ').slice(0, 950),
   };
 }
