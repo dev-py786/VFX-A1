@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/lib/studio-logic.test.ts server/ssrf.test.ts"
+    "test": "tsx --test src/lib/studio-logic.test.ts server/ssrf.test.ts",
+    "desktop:dist": "electron-builder --win nsis --x64 --publish never"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",
@@ -38,5 +39,39 @@
   },
   "engines": {
     "node": ">=22.18.0"
+  },
+  "main": "electron/main.cjs",
+  "build": {
+    "appId": "com.faraz.vfxaistudio",
+    "productName": "FARAZ VFX AI Studio",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "server.ts",
+      "server/**/*",
+      "electron/**/*",
+      "node_modules/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
   }
 }
