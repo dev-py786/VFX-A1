@@ -35,7 +35,8 @@ export const MediaPartInputSchema = z.object({
   name: z.string().min(1).max(200),
   roleLabel: z.string().max(200).optional(),
   mimeType: z.string().min(1).max(100),
-  base64Data: z.string().max(12_000_000).optional(), // optional if metadata-only
+  base64Data: z.string().max(22_000_000).optional(), // optional if metadata-only
+  framesData: z.array(z.string().max(1_500_000)).max(6).optional(),
   guidanceText: z.string().max(1000).optional(),
 });
 
@@ -98,6 +99,14 @@ CRITICAL GROUNDING RULES:
   const supportedInlineMimePrefixes = ['image/png', 'image/jpeg', 'image/webp', 'audio/mpeg', 'audio/mp3', 'audio/wav'];
 
   for (const asset of input.assets) {
+    if (asset.category === 'video' && asset.framesData?.length) {
+      // Analyze every sampled keyframe, not just the first thumbnail.
+      asset.framesData.forEach((data, index) => {
+        parts.push({ text: `Video reference ${asset.refTag}, sampled keyframe ${index + 1} of ${asset.framesData!.length}.` });
+        parts.push({ inlineData: { mimeType: 'image/jpeg', data } });
+      });
+      continue;
+    }
     if (asset.base64Data && supportedInlineMimePrefixes.includes(asset.mimeType.toLowerCase())) {
       parts.push({ text: `Asset ${asset.refTag} (${asset.category}): ${asset.roleLabel || asset.name}` });
       parts.push({
