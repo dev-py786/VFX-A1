@@ -155,21 +155,25 @@ export async function analyzeProjectWithServer(
   signal?: AbortSignal,
 ): Promise<{ modelUsed: string; analysis: AnalysisResult }> {
   const parts = await Promise.all(project.assets.map(assetToMediaPart));
+  const requestBody = JSON.stringify({
+    projectName: project.name,
+    musicGenreStyle: project.musicGenreStyle,
+    outputLanguage:
+      project.settings.outputLanguage === 'Custom'
+        ? project.settings.customOutputLanguage || 'English'
+        : project.settings.outputLanguage,
+    modelName,
+    assets: parts,
+  });
+  if (new Blob([requestBody]).size > 38 * 1024 * 1024) {
+    throw new Error('Selected media exceeds the 38 MB total analysis request limit. Remove or reduce some assets, then retry.');
+  }
 
   const res = await fetch('/api/ai/analyze', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     signal,
-    body: JSON.stringify({
-      projectName: project.name,
-      musicGenreStyle: project.musicGenreStyle,
-      outputLanguage:
-        project.settings.outputLanguage === 'Custom'
-          ? project.settings.customOutputLanguage || 'English'
-          : project.settings.outputLanguage,
-      modelName,
-      assets: parts,
-    }),
+    body: requestBody,
   });
 
   const data = (await res.json()) as {
