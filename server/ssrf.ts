@@ -40,45 +40,40 @@ export function validateSecretEnvVarName(name: string): boolean {
 }
 
 export function isPrivateOrBlockedIp(ip: string): boolean {
-  const normalized = ip.trim().toLowerCase();
-
-  // Strip IPv6 zone index if present
-  const cleanIp = normalized.split('%')[0];
-
-  if (cleanIp.startsWith('::ffff:')) {
-    const mappedV4 = cleanIp.slice('::ffff:'.length);
-    if (net.isIPv4(mappedV4)) {
-      return isPrivateOrBlockedIp(mappedV4);
-    }
-  }
+  const cleanIp = ip.trim().toLowerCase().split('%')[0];
 
   if (net.isIPv4(cleanIp)) {
-    const parts = cleanIp.split('.').map((n) => Number(n));
-    if (parts.length !== 4 || parts.some((n) => Number.isNaN(n))) return true;
-    const [a, b] = parts;
-    if (a === 0) return true; // 0.0.0.0/8
-    if (a === 10) return true; // 10.0.0.0/8
-    if (a === 127) return true; // 127.0.0.0/8 loopback
-    if (a === 169 && b === 254) return true; // 169.254.0.0/16 link-local & cloud metadata
-    if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12
-    if (a === 192 && b === 168) return true; // 192.168.0.0/16
-    if (a === 100 && b >= 64 && b <= 127) return true; // 100.64.0.0/10 CGNAT
-    if (a >= 224) return true; // multicast / reserved
+    const parts = cleanIp.split('.').map(Number);
+    if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return true;
+    const [a, b, c] = parts;
+    if (a === 0 || a === 10 || a === 127 || a >= 224) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 192 && b === 0 && (c === 0 || c === 2)) return true;
+    if (a === 192 && b === 88 && c === 99) return true;
+    if (a === 198 && (b === 18 || b === 19)) return true;
+    if (a === 198 && b === 51 && c === 100) return true;
+    if (a === 203 && b === 0 && c === 113) return true;
     return false;
   }
 
   if (net.isIPv6(cleanIp)) {
-    if (cleanIp === '::' || cleanIp === '::1') return true;
-    if (cleanIp.startsWith('fe80:') || cleanIp.startsWith('fe9') || cleanIp.startsWith('fea') || cleanIp.startsWith('feb')) {
-      return true; // fe80::/10 link-local
+    const mapped = cleanIp.match(/^::ffff:(\\d+\\.\\d+\\.\\d+\\.\\d+)$/);
+    if (mapped) return isPrivateOrBlockedIp(mapped[1]);
+    const mappedHex = cleanIp.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+    if (mappedHex) {
+      const hi = Number.parseInt(mappedHex[1], 16);
+      const lo = Number.parseInt(mappedHex[2], 16);
+      return isPrivateOrBlockedIp(`${hi >>> 8}.${hi & 255}.${lo >>> 8}.${lo & 255}`);
     }
-    if (cleanIp.startsWith('fc') || cleanIp.startsWith('fd')) {
-      return true; // fc00::/7 unique local address
-    }
-    if (cleanIp.startsWith('ff')) return true; // multicast
+    if (cleanIp === '::' || cleanIp === '::1' || cleanIp.startsWith('::')) return true;
+    if (/^fe[89ab]/.test(cleanIp) || cleanIp.startsWith('fc') || cleanIp.startsWith('fd') || cleanIp.startsWith('ff')) return true;
+    if (!/^[23]/.test(cleanIp)) return true; // only 2000::/3 global unicast
+    if (/^2001:db8(?::|$)/.test(cleanIp)) return true; // documentation range
     return false;
   }
-
   return true;
 }
 
