@@ -38,6 +38,8 @@ test('isPrivateOrBlockedIp blocks reserved, documentation and benchmarking range
 test('isPrivateOrBlockedIp handles IPv4-mapped IPv6 addresses', () => {
   assert.equal(isPrivateOrBlockedIp('::ffff:127.0.0.1'), true);
   assert.equal(isPrivateOrBlockedIp('::ffff:169.254.169.254'), true);
+  assert.equal(isPrivateOrBlockedIp('::ffff:7f00:1'), true);
+  assert.equal(isPrivateOrBlockedIp('2001:db8::1'), true);
   assert.equal(isPrivateOrBlockedIp('8.8.8.8'), false);
 });
 
