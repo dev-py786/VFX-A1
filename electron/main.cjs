@@ -20,7 +20,8 @@ async function waitForServer(url, timeoutMs = 30000) {
 async function createWindow() {
   process.env.NODE_ENV = 'production';
   process.env.PORT = process.env.PORT || '3000';
-  process.chdir(app.getAppPath());
+  // Keep the working directory outside app.asar; packaged assets are resolved via VFX_APP_ROOT.
+  process.env.VFX_APP_ROOT = app.getAppPath();
 
   // Load the TypeScript Express server inside Electron's Node runtime.
   const { register } = await import('tsx/esm/api');
