@@ -41,12 +41,12 @@ jobs:
         run: npm install --no-save --no-package-lock --no-audit --no-fund --legacy-peer-deps electron electron-builder tsx
       - name: Build web application
         run: npm run build
-      - name: Package Windows x64 installer
-        run: npx electron-builder --win nsis --x64 --publish never
-      - name: Upload Windows installer
+      - name: Package Windows x64 portable executable
+        run: npx electron-builder --win portable --x64 --publish never
+      - name: Upload Windows portable executable
         uses: actions/upload-artifact@v4
         with:
-          name: FARAZ-VFX-AI-Studio-Windows-x64
+          name: FARAZ-VFX-AI-Studio-Windows-Portable-x64
           path: release/*.exe
           if-no-files-found: error
           retention-days: 14
