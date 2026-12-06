@@ -37,6 +37,8 @@ function pushLog(entry: Omit<ServerRequestLog, 'id' | 'eventId' | 'timestamp'>) 
   return log;
 }
 
+const APP_ROOT = process.env.VFX_APP_ROOT || process.cwd();
+
 const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '40mb' }));
@@ -325,7 +327,7 @@ app.post('/api/ai/generate-prompts', rateLimit(12, 60_000), async (req, res) => 
 
 async function startServer() {
   const port = Number(process.env.PORT || 3000);
-  const isProd = process.env.NODE_ENV === 'production' && fs.existsSync(path.resolve('dist/index.html'));
+  const isProd = process.env.NODE_ENV === 'production' && fs.existsSync(path.join(APP_ROOT, 'dist', 'index.html'));
 
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
@@ -335,7 +337,7 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve('dist');
+    const distDir = path.join(APP_ROOT, 'dist');
     app.use(express.static(distDir));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));
