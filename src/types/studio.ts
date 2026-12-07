@@ -112,7 +112,12 @@ export type CameraMovementId =
   | 'whip-pan'
   | 'zoom-in'
   | 'zoom-out'
-  | 'rack-focus';
+  | 'rack-focus'
+  | 'gimbal-tracking'
+  | 'handheld-shake'
+  | 'fpv-fly-through'
+  | 'low-angle-tracking'
+  | 'parallax-slide';
 
 export type FramingComposition = 'Rule of Thirds' | 'Centered' | 'Symmetry' | 'Dynamic Off-Center';
 export type HeadroomStyle = 'Tight' | 'Standard' | 'Generous';

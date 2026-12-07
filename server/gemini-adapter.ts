@@ -256,7 +256,19 @@ STRICT TIMELINE & QUALITY RULES:
 2. Output language for creative descriptions: ${input.outputLanguage}. Detail depth: ${input.detailMode}.
 3. Use ONLY real @imageN, @audioN, @videoN references listed in the Reference Mapping above.
 4. Use valid shotType IDs from: extreme-close-up, close-up, medium-close-up, medium-shot, medium-full-shot, full-shot, wide-shot, extreme-wide-shot, low-angle, high-angle, eye-level, birds-eye, worms-eye, side-profile, over-the-shoulder, pov, dutch-angle.
-5. Use valid movement IDs from: static, pan-left, pan-right, tilt-up, tilt-down, dolly-in, dolly-out, push-in, pull-back, tracking, orbit, rotation-360, crane-jib, pedestal-up, pedestal-down, handheld, gimbal, whip-pan, zoom-in, zoom-out, rack-focus.
+5. Use valid movement IDs from: static, pan-left, pan-right, tilt-up, tilt-down, dolly-in, dolly-out, push-in, pull-back, tracking, orbit, rotation-360, crane-jib, pedestal-up, pedestal-down, handheld, gimbal, whip-pan, zoom-in, zoom-out, rack-focus, gimbal-tracking, handheld-shake, fpv-fly-through, low-angle-tracking, parallax-slide.
+6. Camera movement intent guide (preserve these distinctions when planning shots):
+- gimbal-tracking: smooth stabilized tracking glide; refined, premium cinematic movement.
+- handheld-shake: controlled natural handheld micro-shake; tension, immediacy, energetic realism, never chaotic jitter.
+- rotation-360: complete 360-degree orbit around the subject; scale, presence, and power.
+- dolly-in: smooth forward dolly that closes distance; intimacy, focus, and emotion.
+- dolly-out: controlled backward dolly revealing space; isolation, scale, and emotional distance.
+- fpv-fly-through: fast floating FPV-style flight through the environment; immersive speed and high energy.
+- crane-jib: sweeping vertical crane rise or descent; epic scale and grandeur.
+- whip-pan: rapid horizontal whip-pan with directional motion blur; punchy transitions.
+- low-angle-tracking: tracking from a low angle; stature, authority, and presence.
+- parallax-slide: lateral slide with foreground/background parallax; spatial layers and dimensional depth.
+7. Avoid Flash Cut and Whip Pan unless the project style is high-energy/dynamic.
 6. Avoid Flash Cut and Whip Pan unless the project style is high-energy/dynamic.
 7. Never claim phoneme-perfect lip sync guarantees; provide precise lip/jaw/mouth visibility directives when Lip Sync Priority is High.
 

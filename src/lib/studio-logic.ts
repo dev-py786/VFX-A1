@@ -103,6 +103,9 @@ const CONTRADICTORY_MOVEMENT_PAIRS: Array<[CameraMovementId, CameraMovementId, s
   ['pedestal-up', 'pedestal-down', 'Pedestal Up and Pedestal Down oppose vertical camera elevation.'],
   ['zoom-in', 'zoom-out', 'Zoom In and Zoom Out oppose optical focal length direction.'],
   ['handheld', 'gimbal', 'Handheld organic shake conflicts with motorized Gimbal stabilization.'],
+  ['handheld-shake', 'gimbal', 'Handheld shake conflicts with motorized Gimbal stabilization.'],
+  ['handheld', 'gimbal-tracking', 'Handheld shake conflicts with smooth Gimbal Tracking.'],
+  ['handheld-shake', 'gimbal-tracking', 'Handheld shake conflicts with smooth Gimbal Tracking.'],
 ];
 
 export function detectCameraMovementConflicts(movements: CameraMovementId[]): MovementConflict[] {
@@ -316,7 +319,12 @@ export function assembleFinalPrompt(
   const movementLabels =
     cam.autoDirection || cam.selectedMovements.length === 0
       ? 'Beat-synchronized smooth camera choreography'
-      : cam.selectedMovements.map(getMovementLabel).join(' + ');
+      : cam.selectedMovements
+          .map((id) => {
+            const item = CAMERA_MOVEMENT_CATALOG.find((movement) => movement.id === id);
+            return item ? `${item.label}: ${item.description}` : getMovementLabel(id);
+          })
+          .join(' | ');
 
   const perf = project.performanceDirection;
   const perfText =

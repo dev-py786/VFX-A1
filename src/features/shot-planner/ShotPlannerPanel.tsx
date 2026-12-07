@@ -271,7 +271,7 @@ export function ShotPlannerPanel({ shots, targetDurationSec, onChangeShots }: Sh
                   >
                     {SHOT_TYPE_CATALOG.map((st) => (
                       <option key={st.id} value={st.id}>
-                        {st.label}
+                        {uiLanguage === 'fa' ? st.labelFa : st.label}
                       </option>
                     ))}
                   </select>
@@ -286,7 +286,7 @@ export function ShotPlannerPanel({ shots, targetDurationSec, onChangeShots }: Sh
                   >
                     {CAMERA_MOVEMENT_CATALOG.map((m) => (
                       <option key={m.id} value={m.id}>
-                        {m.label}
+                        {uiLanguage === 'fa' ? m.labelFa : m.label}
                       </option>
                     ))}
                   </select>

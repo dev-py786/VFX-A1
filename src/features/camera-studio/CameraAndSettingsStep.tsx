@@ -219,7 +219,7 @@ export function CameraAndSettingsStep({
                         key={m.id}
                         type="button"
                         aria-pressed={active}
-                        title={m.description}
+                        title={tx(m.description)}
                         onClick={() => toggleMovement(m.id)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
                           active
@@ -227,7 +227,7 @@ export function CameraAndSettingsStep({
                             : 'bg-slate-50 dark:bg-[#161923] border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-300 hover:border-violet-400/50'
                         }`}
                       >
-                        {m.label}
+                        {uiLanguage === 'fa' ? m.labelFa : m.label}
                       </button>
                     );
                   })}
