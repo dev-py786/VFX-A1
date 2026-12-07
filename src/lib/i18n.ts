@@ -316,7 +316,7 @@ export function translateUiText(language: UiLanguage, value: string): string {
   if (language !== 'fa') return value;
   const key = value.trim();
   if (FA_UI_TEXT[key]) return FA_UI_TEXT[key];
-  const provider = key.match(/^Remove "(.+)" from API Hub\\?$/);
+  const provider = key.match(/^Remove "(.+)" from API Hub\?$/);
   if (provider) return `اتصال «${provider[1]}» از API Hub حذف شود؟`;
   return value;
 }

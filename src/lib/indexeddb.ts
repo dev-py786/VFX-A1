@@ -128,10 +128,46 @@ export async function loadAppSettings(): Promise<AppSettings> {
   try {
     const db = await openStudioDb();
     return await new Promise((resolve) => {
-      const tx = db.transaction(STORE_META, 'readonly');
-      const req = tx.objectStore(STORE_META).get('app_settings');
-      req.onsuccess = () => resolve({ ...DEFAULT_APP_SETTINGS, ...(req.result ?? {}) });
-      req.onerror = () => resolve(DEFAULT_APP_SETTINGS);
+      const tx = db.transaction(STORE_META, 'readwrite');
+      const store = tx.objectStore(STORE_META);
+      const settingsRequest = store.get('app_settings');
+      const migrationRequest = store.get('ui_language_fa_migrated_v1');
+      let settingsReady = false;
+      let migrationReady = false;
+      let storedSettings: Partial<AppSettings> | undefined;
+      let migrationComplete = false;
+
+      const finish = () => {
+        if (!settingsReady || !migrationReady) return;
+        const settings = { ...DEFAULT_APP_SETTINGS, ...(storedSettings ?? {}) };
+        if (!migrationComplete) {
+          // First launch after the Persian UI update: switch legacy installations
+          // to Persian once. Later manual language choices are always preserved.
+          settings.uiLanguage = 'fa';
+          store.put(true, 'ui_language_fa_migrated_v1');
+          store.put(settings, 'app_settings');
+        }
+        resolve(settings);
+      };
+
+      settingsRequest.onsuccess = () => {
+        storedSettings = settingsRequest.result as Partial<AppSettings> | undefined;
+        settingsReady = true;
+        finish();
+      };
+      settingsRequest.onerror = () => {
+        settingsReady = true;
+        finish();
+      };
+      migrationRequest.onsuccess = () => {
+        migrationComplete = Boolean(migrationRequest.result);
+        migrationReady = true;
+        finish();
+      };
+      migrationRequest.onerror = () => {
+        migrationReady = true;
+        finish();
+      };
     });
   } catch {
     return DEFAULT_APP_SETTINGS;
