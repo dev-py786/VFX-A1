@@ -306,6 +306,7 @@ export const CAMERA_MOVEMENT_CATALOG: CameraMovementCatalogItem[] = [
     kind: 'Optical / Digital Lens Change',
     description: 'Focal length widening without moving the camera position.',
   },
+  // Cinematic movement presets added as distinct, reusable selections.
   {
     id: 'gimbal-tracking',
     label: 'Gimbal Tracking',
