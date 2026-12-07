@@ -536,10 +536,10 @@ export default function App() {
                 <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] p-6 space-y-5">
                   <div className="border-b border-slate-200 dark:border-white/10 pb-3">
                     <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100">
-                      Step 1 — Project Details
+                      {tx("Step 1 — Project Details")}
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-zinc-400">
-                      Define your music video concept, target prompt language, and genre baseline.
+                      {tx("Define your music video concept, target prompt language, and genre baseline.")}
                     </p>
                   </div>
 
@@ -557,7 +557,7 @@ export default function App() {
 
                     <label className="block">
                       <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">
-                        Music Genre / Video Style
+                        {tx("Music Genre / Video Style")}
                       </span>
                       <input
                         type="text"
@@ -576,7 +576,7 @@ export default function App() {
 
                     <div className="block">
                       <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">
-                        Created Timestamp & Project ID
+                        {tx("Created Timestamp & Project ID")}
                       </span>
                       <div className="mt-1 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-black/40 px-3 py-2 text-xs font-mono-tabular text-slate-600 dark:text-zinc-400">
                         {activeProject.id} · {new Date(activeProject.createdAt).toLocaleString()}
@@ -586,7 +586,7 @@ export default function App() {
 
                   <label className="block">
                     <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">
-                      Director Treatment / Optional Notes
+                      {tx("Director Treatment / Optional Notes")}
                     </span>
                     <textarea
                       rows={3}

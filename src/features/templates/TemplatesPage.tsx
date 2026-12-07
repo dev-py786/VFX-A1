@@ -16,10 +16,10 @@ export function TemplatesPage({ uiLanguage, onApplyTemplate }: TemplatesPageProp
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900 dark:text-zinc-100">
-          Music Video Direction Templates
+          {tx("Music Video Direction Templates")}
         </h1>
         <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
-          Templates configure camera angles, movement rules, lighting mood, and performance pacing without injecting fake assets or fabricated references.
+          {tx("Templates configure camera angles, movement rules, lighting mood, and performance pacing without injecting fake assets or fabricated references.")}
         </p>
       </div>
 

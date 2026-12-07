@@ -495,7 +495,7 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
 
         {audioAssets.length === 0 ? (
           <div className="rounded-lg border border-dashed border-slate-300 dark:border-white/15 p-6 text-center text-xs text-slate-500 dark:text-zinc-400">
-            No audio track uploaded yet. Upload your song master so shot timing and vocal lip-sync references stay anchored.
+            {tx("No audio track uploaded yet. Upload your song master so shot timing and vocal lip-sync references stay anchored.")}
           </div>
         ) : (
           audioAssets.map((a) => (
@@ -529,7 +529,7 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
 
         {charAssets.length === 0 ? (
           <div className="rounded-lg border border-dashed border-slate-300 dark:border-white/15 p-6 text-center text-xs text-slate-500 dark:text-zinc-400">
-            No character images added yet. Upload front, profile, or wardrobe reference shots.
+            {tx("No character images added yet. Upload front, profile, or wardrobe reference shots.")}
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -661,7 +661,7 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
 
         {envAssets.length === 0 ? (
           <div className="rounded-lg border border-dashed border-slate-300 dark:border-white/15 p-6 text-center text-xs text-slate-500 dark:text-zinc-400">
-            No environment references added yet. Upload stage, street, studio, or landscape photos.
+            {tx("No environment references added yet. Upload stage, street, studio, or landscape photos.")}
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -768,7 +768,7 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
 
         {videoAssets.length === 0 ? (
           <div className="rounded-lg border border-dashed border-slate-300 dark:border-white/15 p-5 text-center text-xs text-slate-500 dark:text-zinc-400">
-            Optional: attach a short cinematography or pacing clip. Never replaces your @audio1 master track.
+            {tx("Optional: attach a short cinematography or pacing clip. Never replaces your @audio1 master track.")}
           </div>
         ) : (
           <div className="space-y-3">
@@ -837,7 +837,7 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
       <section className="rounded-xl border border-violet-500/30 bg-violet-500/5 p-5 space-y-2">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
-            Live Reference Mapping (Injected Before Prompt)
+            {tx("Live Reference Mapping (Injected Before Prompt)")}
           </h3>
           <span className="text-xs text-violet-600 dark:text-violet-300 font-mono-tabular">
             {project.assets.length} bound asset(s)

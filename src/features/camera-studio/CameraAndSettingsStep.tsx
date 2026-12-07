@@ -80,10 +80,10 @@ export function CameraAndSettingsStep({
             <Camera className="h-4 w-4 text-violet-500" />
             <div>
               <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100">
-                Camera Direction Studio
+                {tx("Camera Direction Studio")}
               </h2>
               <p className="text-xs text-slate-500 dark:text-zinc-400">
-                Choose one primary framing, combine multiple angles, or enable Auto Direction.
+                {tx("Choose one primary framing, combine multiple angles, or enable Auto Direction.")}
               </p>
             </div>
           </div>
@@ -95,7 +95,7 @@ export function CameraAndSettingsStep({
               onChange={(e) => onUpdateCamera({ ...cam, autoDirection: e.target.checked })}
               className="rounded border-slate-300 dark:border-white/20 text-violet-600 focus:ring-violet-500"
             />
-            Auto Direction (AI selects optimal progression)
+            {tx("Auto Direction (AI selects optimal progression)")}
           </label>
         </div>
 
@@ -159,7 +159,7 @@ export function CameraAndSettingsStep({
               Camera Movement & Stabilization ({cam.selectedMovements.length} selected)
             </span>
             <span className="text-[11px] text-slate-500 dark:text-zinc-400">
-              Physical camera travel is separated from optical/digital lens zoom.
+              {tx("Physical camera travel is separated from optical/digital lens zoom.")}
             </span>
           </div>
 
@@ -170,7 +170,7 @@ export function CameraAndSettingsStep({
             >
               <div className="font-semibold flex items-center gap-1.5">
                 <AlertTriangle className="h-4 w-4 text-amber-500" />
-                Contradictory Movement Selection
+                {tx("Contradictory Movement Selection")}
               </div>
               {movementConflicts.map((c, idx) => (
                 <p key={idx}>• {c.reason}</p>
@@ -323,7 +323,7 @@ export function CameraAndSettingsStep({
         <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] p-5 space-y-4">
           <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-white/10 pb-3">
             <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100">
-              Performance Direction
+              {tx("Performance Direction")}
             </h2>
             <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-black/40 border border-slate-200 dark:border-white/10">
               {(['Auto', 'Custom', 'Off'] as const).map((m) => (
@@ -345,7 +345,7 @@ export function CameraAndSettingsStep({
 
           {perf.mode === 'Off' ? (
             <p className="text-xs text-slate-500 dark:text-zinc-400 py-4">
-              Performance choreography overrides are disabled. Prompts will keep artist movement neutral.
+              {tx("Performance choreography overrides are disabled. Prompts will keep artist movement neutral.")}
             </p>
           ) : (
             <div className="space-y-3">
@@ -439,7 +439,7 @@ export function CameraAndSettingsStep({
                   onChange={(e) => onUpdatePerformance({ ...perf, preventRoboticMotion: e.target.checked })}
                   className="rounded border-slate-300 text-violet-600 focus:ring-violet-500"
                 />
-                Enforce anti-robotic, non-repetitive human micro-motion constraints
+                {tx("Enforce anti-robotic, non-repetitive human micro-motion constraints")}
               </label>
             </div>
           )}
@@ -481,20 +481,20 @@ export function CameraAndSettingsStep({
 
           {settings.lipSyncPriority === 'Medium' && (
             <p className="text-xs text-slate-600 dark:text-zinc-300">
-              Balances natural singing cadence during vocal frames with environmental storytelling cutaways.
+              {tx("Balances natural singing cadence during vocal frames with environmental storytelling cutaways.")}
             </p>
           )}
 
           {settings.lipSyncPriority === 'Off' && (
             <p className="text-xs text-slate-600 dark:text-zinc-300">
-              Lip-sync constraints omitted; suitable for instrumental bridges, silhouette shots, or narrative scenes.
+              {tx("Lip-sync constraints omitted; suitable for instrumental bridges, silhouette shots, or narrative scenes.")}
             </p>
           )}
 
           <div className="rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 p-3 flex items-start gap-2.5 text-[11px] leading-relaxed text-slate-600 dark:text-zinc-400">
             <Info className="h-4 w-4 text-violet-500 shrink-0 mt-0.5" />
             <span>
-              <strong>{tx("Model Capability Notice:")}</strong> Prompt instructions guide lip and jaw phrasing, but phoneme-perfect synchronization depends on the target video generator. For guaranteed alignment, attach a specialized Alignment Provider in the API Hub.
+              <strong>{tx("Model Capability Notice:")}</strong> {tx("Prompt instructions guide lip and jaw phrasing, but phoneme-perfect synchronization depends on the target video generator. For guaranteed alignment, attach a specialized Alignment Provider in the API Hub.")}
             </span>
           </div>
         </section>
@@ -505,7 +505,7 @@ export function CameraAndSettingsStep({
         <div className="flex items-center gap-2 border-b border-slate-200 dark:border-white/10 pb-3">
           <Sliders className="h-4 w-4 text-violet-500" />
           <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100">
-            Project & Output Settings
+            {tx("Project & Output Settings")}
           </h2>
         </div>
 

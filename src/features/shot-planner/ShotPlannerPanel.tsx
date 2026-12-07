@@ -126,7 +126,7 @@ export function ShotPlannerPanel({ shots, targetDurationSec, onChangeShots }: Sh
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-medium whitespace-nowrap shrink-0"
           >
             <Plus className="h-3.5 w-3.5" />
-            Add Shot
+            {tx("Add Shot")}
           </button>
           <button
             type="button"
@@ -135,7 +135,7 @@ export function ShotPlannerPanel({ shots, targetDurationSec, onChangeShots }: Sh
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-white/5 disabled:opacity-50 whitespace-nowrap shrink-0"
           >
             <Download className="h-3.5 w-3.5" />
-            Export JSON
+            {tx("Export JSON")}
           </button>
           <button
             type="button"
@@ -144,7 +144,7 @@ export function ShotPlannerPanel({ shots, targetDurationSec, onChangeShots }: Sh
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-white/5 disabled:opacity-50 whitespace-nowrap shrink-0"
           >
             <Download className="h-3.5 w-3.5" />
-            Export CSV
+            {tx("Export CSV")}
           </button>
         </div>
       </div>
@@ -179,7 +179,7 @@ export function ShotPlannerPanel({ shots, targetDurationSec, onChangeShots }: Sh
         <div role="alert" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200 space-y-1">
           <div className="font-semibold flex items-center gap-1.5">
             <AlertTriangle className="h-4 w-4 text-amber-500" />
-            Timeline Alignment Warning
+            {tx("Timeline Alignment Warning")}
           </div>
           {validation.errors.map((err, i) => (
             <p key={i}>• {err}</p>
@@ -190,7 +190,7 @@ export function ShotPlannerPanel({ shots, targetDurationSec, onChangeShots }: Sh
       {/* Shot List */}
       {shots.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/15 p-8 text-center text-xs text-slate-500 dark:text-zinc-400">
-          No shots planned yet. Click <strong>{tx("Add Shot")}</strong> or run <strong>{tx("Generate Shot Plan & Prompts")}</strong> above.
+          No shots planned yet. Click <strong>{tx("Add Shot")}</strong> or run <strong>{tx("Generate Shot Plan & Prompts")}</strong> {tx("above.")}
         </div>
       ) : (
         <div className="space-y-3">

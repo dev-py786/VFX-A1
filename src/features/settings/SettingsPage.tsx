@@ -31,16 +31,16 @@ export function SettingsPage({ settings, onUpdateSettings, onClearLocalData }: S
     <div className="space-y-6 max-w-5xl">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900 dark:text-zinc-100">
-          Studio Settings & Administration
+          {tx("Studio Settings & Administration")}
         </h1>
         <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
-          Configure UI language, light/dark theme, project defaults, local privacy storage, and role preview.
+          {tx("Configure UI language, light/dark theme, project defaults, local privacy storage, and role preview.")}
         </p>
       </div>
 
       {clearedBanner && (
         <div role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-700 dark:text-emerald-300">
-          All local IndexedDB projects, uploaded media blobs, and custom API connections have been cleared.
+          {tx("All local IndexedDB projects, uploaded media blobs, and custom API connections have been cleared.")}
         </div>
       )}
 
@@ -48,7 +48,7 @@ export function SettingsPage({ settings, onUpdateSettings, onClearLocalData }: S
         {/* Appearance & Language */}
         <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] p-5 space-y-4">
           <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100 border-b border-slate-200 dark:border-white/10 pb-3">
-            Appearance & Language
+            {tx("Appearance & Language")}
           </h2>
 
           <label className="block">
@@ -80,7 +80,7 @@ export function SettingsPage({ settings, onUpdateSettings, onClearLocalData }: S
 
           <label className="block">
             <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">
-              Active Workspace Role Preview
+              {tx("Active Workspace Role Preview")}
             </span>
             <select
               aria-label={tx("Workspace Role")}
@@ -100,7 +100,7 @@ export function SettingsPage({ settings, onUpdateSettings, onClearLocalData }: S
         {/* Project Defaults */}
         <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] p-5 space-y-4">
           <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100 border-b border-slate-200 dark:border-white/10 pb-3">
-            Default Project Preferences
+            {tx("Default Project Preferences")}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -184,10 +184,10 @@ export function SettingsPage({ settings, onUpdateSettings, onClearLocalData }: S
           <div className="space-y-1">
             <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100 flex items-center gap-2">
               <ShieldAlert className="h-4 w-4 text-amber-500" />
-              Privacy & Local Browser Storage
+              {tx("Privacy & Local Browser Storage")}
             </h2>
             <p className="text-xs text-slate-500 dark:text-zinc-400">
-              All uploaded audio, images, and projects stay in your browser&apos;s IndexedDB and are only transmitted to the server runtime when you explicitly run AI Analysis or Prompt Generation.
+              {tx("All uploaded audio, images, and projects stay in your browser&apos;s IndexedDB and are only transmitted to the server runtime when you explicitly run AI Analysis or Prompt Generation.")}
             </p>
           </div>
           <button
@@ -196,7 +196,7 @@ export function SettingsPage({ settings, onUpdateSettings, onClearLocalData }: S
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-red-500/30 text-red-500 hover:bg-red-500/10 text-xs font-medium whitespace-nowrap shrink-0"
           >
             <Trash2 className="h-4 w-4" />
-            Clear All Local Data
+            {tx("Clear All Local Data")}
           </button>
         </div>
       </section>
@@ -207,11 +207,11 @@ export function SettingsPage({ settings, onUpdateSettings, onClearLocalData }: S
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-violet-500" />
             <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100">
-              Workspace Plans (UI Preview)
+              {tx("Workspace Plans (UI Preview)")}
             </h2>
           </div>
           <span className="text-xs font-mono-tabular text-amber-600 dark:text-amber-400">
-            Billing & checkout disabled in v1
+            {tx("Billing & checkout disabled in v1")}
           </span>
         </div>
 

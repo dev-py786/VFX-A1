@@ -148,10 +148,10 @@ export function AnalysisWorkspaceStep({
       <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100">
-            Reference Analysis Workspace
+            {tx("Reference Analysis Workspace")}
           </h2>
           <p className="text-xs text-slate-500 dark:text-zinc-400">
-            Inspects uploaded audio, character photos, locations, and video keyframes via server-side Gemini. Every finding separates direct extraction, model inference, and your edits.
+            {tx("Inspects uploaded audio, character photos, locations, and video keyframes via server-side Gemini. Every finding separates direct extraction, model inference, and your edits.")}
           </p>
         </div>
         <div className="flex items-center gap-2.5">
@@ -162,7 +162,7 @@ export function AnalysisWorkspaceStep({
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-300 text-xs font-medium hover:bg-red-500/20 whitespace-nowrap shrink-0"
             >
               <XCircle className="h-4 w-4" />
-              Cancel Analysis
+              {tx("Cancel Analysis")}
             </button>
           ) : (
             <button
@@ -191,7 +191,7 @@ export function AnalysisWorkspaceStep({
           <div>
             <p className="font-semibold">{tx("Gemini server secret not configured")}</p>
             <p className="mt-1 opacity-90">
-              Live AI analysis is disabled because <code className="font-mono">{tx("GEMINI_API_KEY")}</code> is not set in Google AI Studio Secrets. You can still configure Camera Studio, edit Shot Planner manually, and assemble deterministic prompts offline.
+              Live AI analysis is disabled because <code className="font-mono">{tx("GEMINI_API_KEY")}</code> {tx("is not set in Google AI Studio Secrets. You can still configure Camera Studio, edit Shot Planner manually, and assemble deterministic prompts offline.")}
             </p>
           </div>
         </div>
@@ -201,11 +201,11 @@ export function AnalysisWorkspaceStep({
         <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-4 space-y-1.5">
           <p className="text-xs font-semibold text-amber-700 dark:text-amber-300 flex items-center gap-2">
             <AlertTriangle className="h-4 w-4" />
-            Input Readiness Warnings
+            {tx("Input Readiness Warnings")}
           </p>
           <ul className="list-disc pl-5 text-xs text-slate-600 dark:text-zinc-300 space-y-1">
             {preflightWarnings.map((w, idx) => (
-              <li key={idx}>{w}</li>
+              <li key={idx}>{tx(w)}</li>
             ))}
           </ul>
         </div>
@@ -254,25 +254,25 @@ export function AnalysisWorkspaceStep({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <FindingGroup
           title={tx("Character Identity Continuity")}
-          emptyHint="Run AI Analysis or upload character images to inspect visible facial, hair, and wardrobe cues."
+          emptyHint={tx("Run AI Analysis or upload character images to inspect visible facial, hair, and wardrobe cues.")}
           fields={project.analysis.characterFindings}
           onEditField={(id, val) => updateGroupField('characterFindings', id, val)}
         />
         <FindingGroup
           title={tx("Location & Lighting Continuity")}
-          emptyHint="Run AI Analysis or upload environment photos to extract atmosphere, time of day, and key lighting."
+          emptyHint={tx("Run AI Analysis or upload environment photos to extract atmosphere, time of day, and key lighting.")}
           fields={project.analysis.environmentFindings}
           onEditField={(id, val) => updateGroupField('environmentFindings', id, val)}
         />
         <FindingGroup
           title={tx("Music Structure & Energy")}
-          emptyHint="Upload an audio track and run analysis. Unverified BPM values are always labeled estimated."
+          emptyHint={tx("Upload an audio track and run analysis. Unverified BPM values are always labeled estimated.")}
           fields={project.analysis.audioFindings}
           onEditField={(id, val) => updateGroupField('audioFindings', id, val)}
         />
         <FindingGroup
           title={tx("Video Style Reference Notes")}
-          emptyHint="Optional: upload a reference clip to extract framing and pacing directives separately from audio."
+          emptyHint={tx("Optional: upload a reference clip to extract framing and pacing directives separately from audio.")}
           fields={project.analysis.videoFindings}
           onEditField={(id, val) => updateGroupField('videoFindings', id, val)}
         />

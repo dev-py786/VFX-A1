@@ -248,10 +248,10 @@ export function PromptOutputStep({
       <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100">
-            Shot Planner & Prompt Output Studio
+            {tx("Shot Planner & Prompt Output Studio")}
           </h2>
           <p className="text-xs text-slate-500 dark:text-zinc-400">
-            Generate AI-choreographed shots and prompts via Gemini, or assemble deterministically from your current settings.
+            {tx("Generate AI-choreographed shots and prompts via Gemini, or assemble deterministically from your current settings.")}
           </p>
         </div>
 
@@ -273,7 +273,7 @@ export function PromptOutputStep({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-medium transition-colors whitespace-nowrap shrink-0"
             >
               <Sparkles className="h-4 w-4" />
-              Generate with Gemini AI
+              {tx("Generate with Gemini AI")}
             </button>
           )}
 
@@ -283,7 +283,7 @@ export function PromptOutputStep({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 text-xs font-medium text-slate-800 dark:text-zinc-100 whitespace-nowrap shrink-0"
           >
             <Wand2 className="h-4 w-4 text-violet-500" />
-            Assemble Local Prompt
+            {tx("Assemble Local Prompt")}
           </button>
 
           <button
@@ -302,7 +302,7 @@ export function PromptOutputStep({
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-white/5 whitespace-nowrap shrink-0"
           >
             <History className="h-4 w-4" />
-            History
+            {tx("History")}
           </button>
 
           <button
@@ -312,7 +312,7 @@ export function PromptOutputStep({
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-white/5 disabled:opacity-50 whitespace-nowrap shrink-0"
           >
             <Download className="h-4 w-4" />
-            Export Bundle
+            {tx("Export Bundle")}
           </button>
         </div>
       </div>
@@ -351,13 +351,13 @@ export function PromptOutputStep({
                 onClick={() => setCompareVersion(null)}
                 className="text-xs text-violet-500 hover:underline"
               >
-                Close Comparison
+                {tx("Close Comparison")}
               </button>
             )}
           </div>
           {project.promptVersions.length === 0 ? (
             <p className="text-xs text-slate-500 dark:text-zinc-400">
-              No saved snapshots yet. Click <strong>{tx("Save Version")}</strong> to snapshot the current prompt and shot plan.
+              No saved snapshots yet. Click <strong>{tx("Save Version")}</strong> {tx("to snapshot the current prompt and shot plan.")}
             </p>
           ) : (
             <div className="space-y-2">
@@ -379,7 +379,7 @@ export function PromptOutputStep({
                       onClick={() => setCompareVersion(ver)}
                       className="px-2.5 py-1 rounded border border-slate-200 dark:border-white/10 hover:bg-white dark:hover:bg-white/5"
                     >
-                      Compare
+                      {tx("Compare")}
                     </button>
                     <button
                       type="button"
@@ -397,7 +397,7 @@ export function PromptOutputStep({
                       }
                       className="px-2.5 py-1 rounded bg-violet-600 text-white"
                     >
-                      Restore
+                      {tx("Restore")}
                     </button>
                   </div>
                 </div>
@@ -510,7 +510,7 @@ export function PromptOutputStep({
                 <div role="alert" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 flex items-center gap-2 text-xs text-amber-800 dark:text-amber-200">
                   <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
                   <span>
-                    Prompt exceeds {charLimit} character budget for the selected target model. Switch Verbosity to <strong>{tx("Short")}</strong> or trim text below.
+                    Prompt exceeds {charLimit} character budget for the selected target model. Switch Verbosity to <strong>{tx("Short")}</strong> {tx("or trim text below.")}
                   </span>
                 </div>
               )}
@@ -574,7 +574,7 @@ export function PromptOutputStep({
             <div className="space-y-4">
               {draft.variations.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/15 p-8 text-center text-xs text-slate-500 dark:text-zinc-400">
-                  No variations generated yet. Click <strong>{tx("Assemble Local Prompt")}</strong> or <strong>{tx("Generate with Gemini AI")}</strong> to create Dynamic, Minimal, Emotional, and Performance-Focused approaches.
+                  No variations generated yet. Click <strong>{tx("Assemble Local Prompt")}</strong> or <strong>{tx("Generate with Gemini AI")}</strong> {tx("to create Dynamic, Minimal, Emotional, and Performance-Focused approaches.")}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -611,7 +611,7 @@ export function PromptOutputStep({
                           onClick={() => applyVariation(v)}
                           className="px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-medium whitespace-nowrap shrink-0"
                         >
-                          Use as Active Prompt
+                          {tx("Use as Active Prompt")}
                         </button>
                       </div>
                     </div>

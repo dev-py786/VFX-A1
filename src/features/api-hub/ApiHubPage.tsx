@@ -191,10 +191,10 @@ export function ApiHubPage({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-slate-900 dark:text-zinc-100">
-            API Hub & Provider Registry
+            {tx("API Hub & Provider Registry")}
           </h1>
           <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
-            Manage server-side AI adapters, endpoint schemas, model limits, and task routing. Raw secrets never enter browser storage.
+            {tx("Manage server-side AI adapters, endpoint schemas, model limits, and task routing. Raw secrets never enter browser storage.")}
           </p>
         </div>
 
@@ -204,7 +204,7 @@ export function ApiHubPage({
           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-white/5 whitespace-nowrap shrink-0"
         >
           <RefreshCw className="h-3.5 w-3.5" />
-          Refresh Status
+          {tx("Refresh Status")}
         </button>
       </div>
 
@@ -387,7 +387,7 @@ export function ApiHubPage({
           >
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-3">
               <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100">
-                Add Provider Connection
+                {tx("Add Provider Connection")}
               </h2>
               <ShieldCheck className="h-4 w-4 text-emerald-500" />
             </div>
@@ -462,7 +462,7 @@ export function ApiHubPage({
 
             <label className="block">
               <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">
-                Base URL (HTTPS public endpoint; localhost/private IPs blocked server-side)
+                {tx("Base URL (HTTPS public endpoint; localhost/private IPs blocked server-side)")}
               </span>
               <input
                 type="url"
@@ -474,7 +474,7 @@ export function ApiHubPage({
             </label>
 
             <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-800 dark:text-amber-200">
-              External connection tests currently send no credentials. Secret-backed requests are intentionally disabled until an authenticated, provider-specific server adapter is configured. Never paste API keys into this form.
+              {tx("External connection tests currently send no credentials. Secret-backed requests are intentionally disabled until an authenticated, provider-specific server adapter is configured. Never paste API keys into this form.")}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <label className="block">
@@ -497,7 +497,7 @@ export function ApiHubPage({
                 />
               </label>
               <div className="flex items-end text-xs text-slate-500 dark:text-zinc-400">
-                Secret management is not available for custom providers in this build.
+                {tx("Secret management is not available for custom providers in this build.")}
               </div>
             </div>
 
@@ -554,7 +554,7 @@ export function ApiHubPage({
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white text-xs font-medium"
             >
               <Plus className="h-4 w-4" />
-              Save Connection Metadata
+              {tx("Save Connection Metadata")}
             </button>
           </form>
 
@@ -563,11 +563,11 @@ export function ApiHubPage({
             <div className="flex items-center gap-2 border-b border-slate-200 dark:border-white/10 pb-3">
               <FileJson className="h-4 w-4 text-violet-500" />
               <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100">
-                OpenAPI JSON Schema Import (Metadata Only)
+                {tx("OpenAPI JSON Schema Import (Metadata Only)")}
               </h2>
             </div>
             <p className="text-xs text-slate-500 dark:text-zinc-400">
-              Paste an OpenAPI 3.x JSON document to extract endpoint definitions safely into the connection form. No external code is executed.
+              {tx("Paste an OpenAPI 3.x JSON document to extract endpoint definitions safely into the connection form. No external code is executed.")}
             </p>
             <textarea
               rows={9}
@@ -582,7 +582,7 @@ export function ApiHubPage({
               onClick={handleParseOpenApi}
               className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-white/5"
             >
-              Parse OpenAPI Endpoints
+              {tx("Parse OpenAPI Endpoints")}
             </button>
 
             {importedEndpoints.length > 0 && (
@@ -703,7 +703,7 @@ export function ApiHubPage({
         <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] overflow-hidden">
           {logs.length === 0 ? (
             <div className="p-8 text-center text-xs text-slate-500 dark:text-zinc-400">
-              No server requests recorded in this session yet. Run a Connection Test or AI Analysis to inspect sanitized logs.
+              {tx("No server requests recorded in this session yet. Run a Connection Test or AI Analysis to inspect sanitized logs.")}
             </div>
           ) : (
             <div className="overflow-x-auto">

@@ -25,6 +25,9 @@
     scroll-behavior: smooth;
   }
 
+  html[dir="rtl"] .text-left { text-align: right; }
+  html[dir="rtl"] .text-right { text-align: left; }
+
   html[lang="fa"] body {
     font-family: Tahoma, "Segoe UI", var(--font-sans), sans-serif;
   }

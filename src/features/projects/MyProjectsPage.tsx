@@ -81,7 +81,7 @@ export function MyProjectsPage({
         <div>
           <h1 className="text-2xl font-semibold text-slate-900 dark:text-zinc-100">{tx("My Projects")}</h1>
           <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
-            Stored locally in this browser (IndexedDB). Cloud sync is disabled unless Firebase Auth & Firestore are provisioned.
+            {tx("Stored locally in this browser (IndexedDB). Cloud sync is disabled unless Firebase Auth & Firestore are provisioned.")}
           </p>
         </div>
         <button
@@ -90,7 +90,7 @@ export function MyProjectsPage({
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-medium transition-colors whitespace-nowrap shrink-0"
         >
           <Plus className="h-4 w-4" />
-          New Project
+          {tx("New Project")}
         </button>
       </div>
 
@@ -153,7 +153,7 @@ export function MyProjectsPage({
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-medium"
           >
             <Plus className="h-4 w-4" />
-            Create First Project
+            {tx("Create First Project")}
           </button>
         </div>
       ) : (
@@ -234,7 +234,7 @@ export function MyProjectsPage({
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-medium whitespace-nowrap shrink-0"
                   >
                     <FolderOpen className="h-3.5 w-3.5" />
-                    Open
+                    {tx("Open")}
                   </button>
                   <button
                     type="button"
@@ -243,7 +243,7 @@ export function MyProjectsPage({
                     className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 text-xs text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-white/5 whitespace-nowrap shrink-0"
                   >
                     <Edit3 className="h-3.5 w-3.5" />
-                    Rename
+                    {tx("Rename")}
                   </button>
                   <button
                     type="button"
@@ -252,7 +252,7 @@ export function MyProjectsPage({
                     className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 text-xs text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-white/5 whitespace-nowrap shrink-0"
                   >
                     <Copy className="h-3.5 w-3.5" />
-                    Duplicate
+                    {tx("Duplicate")}
                   </button>
                   <button
                     type="button"
@@ -270,7 +270,7 @@ export function MyProjectsPage({
                     className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-500/20 text-xs text-red-500 hover:bg-red-500/10 whitespace-nowrap shrink-0"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    Delete
+                    {tx("Delete")}
                   </button>
                 </div>
               </div>
