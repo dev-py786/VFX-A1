@@ -30,6 +30,13 @@ async function createWindow() {
   const url = `http://127.0.0.1:${process.env.PORT}`;
   await waitForServer(`${url}/api/health`);
 
+  // CI launches the packaged executable in smoke-test mode to verify the
+  // embedded server starts successfully without opening an interactive window.
+  if (process.env.FARAZ_PORTABLE_SMOKE_TEST === '1') {
+    app.exit(0);
+    return;
+  }
+
   mainWindow = new BrowserWindow({
     width: 1440,
     height: 920,
@@ -51,6 +58,11 @@ async function createWindow() {
 const { pathToFileURL } = require('node:url');
 
 app.whenReady().then(createWindow).catch(async (error) => {
+  if (process.env.FARAZ_PORTABLE_SMOKE_TEST === '1') {
+    console.error('Portable startup smoke test failed:', error);
+    app.exit(1);
+    return;
+  }
   await dialog.showMessageBox({ type: 'error', title: 'FARAZ VFX AI Studio', message: 'Application startup failed', detail: error.message });
   app.quit();
 });
