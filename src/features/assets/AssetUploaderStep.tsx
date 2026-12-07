@@ -15,6 +15,8 @@ import type { Asset, AssetCategory, Project, VideoReferenceUsage } from '../../t
 import { formatReferenceMappingText, reassignAssetRefTags } from '../../lib/studio-logic';
 import { deleteMediaBlob, getMediaBlob, saveMediaBlob } from '../../lib/indexeddb';
 
+import { useUiLanguage, translateUiText } from '../../lib/i18n';
+
 interface AssetUploaderStepProps {
   project: Project;
   onUpdateAssets: (assets: Asset[]) => void;
@@ -171,13 +173,13 @@ function AudioPlayerRow({ asset, onReplace, onRemove }: { asset: Asset; onReplac
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-zinc-400 font-mono-tabular">
             <span>{formatBytes(asset.sizeBytes)}</span>
             <span aria-hidden="true">·</span>
-            <span>{formatDuration(asset.durationSec)}</span>
+            <span>{tx(formatDuration(asset.durationSec))}</span>
             <span aria-hidden="true">·</span>
-            <span>Original Music Reference</span>
+            <span>{tx("Original Music Reference")}</span>
             {asset.isDemo && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="text-amber-500">Demo Synthetic Waveform</span>
+                <span className="text-amber-500">{tx("Demo Synthetic Waveform")}</span>
               </>
             )}
           </div>
@@ -224,7 +226,7 @@ function AudioPlayerRow({ asset, onReplace, onRemove }: { asset: Asset; onReplac
       </div>
 
       {/* Waveform Visualizer */}
-      <div className="flex items-end gap-1 h-12 px-2 py-2 rounded-md bg-slate-100 dark:bg-black/40 border border-slate-200/70 dark:border-white/5" aria-label="Audio waveform visualizer">
+      <div className="flex items-end gap-1 h-12 px-2 py-2 rounded-md bg-slate-100 dark:bg-black/40 border border-slate-200/70 dark:border-white/5" aria-label={tx("Audio waveform visualizer")}>
         {peaks.map((p, idx) => (
           <div
             key={idx}
@@ -238,6 +240,8 @@ function AudioPlayerRow({ asset, onReplace, onRemove }: { asset: Asset; onReplac
 }
 
 export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStepProps) {
+  const uiLanguage = useUiLanguage();
+  const tx = (value: string) => translateUiText(uiLanguage, value);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [busyMessage, setBusyMessage] = useState<string | null>(null);
 
@@ -466,7 +470,7 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
 
       {busyMessage && (
         <div className="rounded-lg border border-violet-500/30 bg-violet-500/10 p-3 text-xs text-violet-700 dark:text-violet-300">
-          {busyMessage}
+          {busyMessage ? tx(busyMessage) : busyMessage}
         </div>
       )}
 
@@ -515,9 +519,9 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
         />
         {renderSectionHeader(
           <ImageIcon className="h-4 w-4" />,
-          '2. Character Identity References',
-          'Upload multiple angles of the artist. Never guess facial features or tattoos absent from the photos.',
-          'Add Character Photos',
+          tx('2. Character Identity References'),
+          tx('Upload multiple angles of the artist. Never guess facial features or tattoos absent from the photos.'),
+          tx('Add Character Photos'),
           () => charInputRef.current?.click(),
         )}
 
@@ -541,7 +545,7 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500">No preview</div>
+                    <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500">{tx("No preview")}</div>
                   )}
                 </div>
 
@@ -573,17 +577,17 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <label className="block">
-                      <span className="text-[11px] text-slate-500 dark:text-zinc-400">Role / Shot Angle</span>
+                      <span className="text-[11px] text-slate-500 dark:text-zinc-400">{tx("Role / Shot Angle")}</span>
                       <input
                         type="text"
                         value={asset.roleLabel}
                         onChange={(e) => updateAssetField(asset.id, (cur) => ({ ...cur, roleLabel: e.target.value }))}
-                        placeholder="e.g., Lead Singer Front CU"
+                        placeholder={tx("e.g., Lead Singer Front CU")}
                         className="mt-0.5 w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-2.5 py-1.5 text-xs text-slate-900 dark:text-zinc-100"
                       />
                     </label>
                     <label className="block">
-                      <span className="text-[11px] text-slate-500 dark:text-zinc-400">Clothing / Hair Note</span>
+                      <span className="text-[11px] text-slate-500 dark:text-zinc-400">{tx("Clothing / Hair Note")}</span>
                       <input
                         type="text"
                         value={asset.characterGuidance?.clothing ?? ''}
@@ -600,14 +604,14 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
                             },
                           }))
                         }
-                        placeholder="Visible wardrobe only"
+                        placeholder={tx("Visible wardrobe only")}
                         className="mt-0.5 w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-2.5 py-1.5 text-xs text-slate-900 dark:text-zinc-100"
                       />
                     </label>
                   </div>
 
                   <label className="block">
-                    <span className="text-[11px] text-slate-500 dark:text-zinc-400">Fixed Identity Traits / Visible Marks</span>
+                    <span className="text-[11px] text-slate-500 dark:text-zinc-400">{tx("Fixed Identity Traits / Visible Marks")}</span>
                     <input
                       type="text"
                       value={asset.characterGuidance?.fixedIdentityTraits ?? ''}
@@ -624,7 +628,7 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
                           },
                         }))
                       }
-                      placeholder="Only traits directly visible in photo"
+                      placeholder={tx("Only traits directly visible in photo")}
                       className="mt-0.5 w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-2.5 py-1.5 text-xs text-slate-900 dark:text-zinc-100"
                     />
                   </label>
@@ -647,9 +651,9 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
         />
         {renderSectionHeader(
           <MapPin className="h-4 w-4" />,
-          '3. Location / Environment References',
-          'Define set space, time of day, weather, color palette, and key practical lighting.',
-          'Add Location Photos',
+          tx('3. Location / Environment References'),
+          tx('Define set space, time of day, weather, color palette, and key practical lighting.'),
+          tx('Add Location Photos'),
           () => envInputRef.current?.click(),
         )}
 
@@ -673,7 +677,7 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500">No preview</div>
+                    <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500">{tx("No preview")}</div>
                   )}
                 </div>
 
@@ -705,7 +709,7 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <label className="block">
-                      <span className="text-[11px] text-slate-500 dark:text-zinc-400">Location Role</span>
+                      <span className="text-[11px] text-slate-500 dark:text-zinc-400">{tx("Location Role")}</span>
                       <input
                         type="text"
                         value={asset.roleLabel}
@@ -714,7 +718,7 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
                       />
                     </label>
                     <label className="block">
-                      <span className="text-[11px] text-slate-500 dark:text-zinc-400">Time / Weather / Lighting</span>
+                      <span className="text-[11px] text-slate-500 dark:text-zinc-400">{tx("Time / Weather / Lighting")}</span>
                       <input
                         type="text"
                         value={asset.environmentGuidance?.lighting ?? ''}
@@ -731,7 +735,7 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
                             },
                           }))
                         }
-                        placeholder="e.g., Midnight neon rain"
+                        placeholder={tx("e.g., Midnight neon rain")}
                         className="mt-0.5 w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-2.5 py-1.5 text-xs text-slate-900 dark:text-zinc-100"
                       />
                     </label>
@@ -754,9 +758,9 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
         />
         {renderSectionHeader(
           <Film className="h-4 w-4" />,
-          '4. Video References (Optional)',
-          'Used purely for cinematography, edit rhythm, or camera motion. Keyframes are extracted for analysis.',
-          'Add Reference Video',
+          tx('4. Video References (Optional)'),
+          tx('Used purely for cinematography, edit rhythm, or camera motion. Keyframes are extracted for analysis.'),
+          tx('Add Reference Video'),
           () => videoInputRef.current?.click(),
         )}
 
@@ -793,10 +797,10 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
                       }
                       className="rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-2.5 py-1.5 text-xs text-slate-900 dark:text-zinc-100"
                     >
-                      <option value="Cinematography Style">Cinematography Style</option>
-                      <option value="Edit Rhythm">Edit Rhythm</option>
-                      <option value="Camera Movement">Camera Movement</option>
-                      <option value="Visual Mood">Visual Mood</option>
+                      <option value="Cinematography Style">{tx("Cinematography Style")}</option>
+                      <option value="Edit Rhythm">{tx("Edit Rhythm")}</option>
+                      <option value="Camera Movement">{tx("Camera Movement")}</option>
+                      <option value="Visual Mood">{tx("Visual Mood")}</option>
                     </select>
                     <button
                       type="button"

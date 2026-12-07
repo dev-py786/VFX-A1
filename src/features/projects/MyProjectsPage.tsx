@@ -13,6 +13,8 @@ import {
 import type { Project, ProjectStatus } from '../../types/studio';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 
+import { useUiLanguage, translateUiText } from '../../lib/i18n';
+
 interface MyProjectsPageProps {
   projects: Project[];
   activeProjectId: string;
@@ -34,6 +36,8 @@ export function MyProjectsPage({
   onToggleArchiveProject,
   onDeleteProject,
 }: MyProjectsPageProps) {
+  const uiLanguage = useUiLanguage();
+  const tx = (value: string) => translateUiText(uiLanguage, value);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | ProjectStatus>('All');
   const [sortBy, setSortBy] = useState<'updated' | 'name'>('updated');
@@ -75,7 +79,7 @@ export function MyProjectsPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900 dark:text-zinc-100">My Projects</h1>
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-zinc-100">{tx("My Projects")}</h1>
           <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
             Stored locally in this browser (IndexedDB). Cloud sync is disabled unless Firebase Auth & Firestore are provisioned.
           </p>
@@ -96,10 +100,10 @@ export function MyProjectsPage({
           <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
-            aria-label="Search projects"
+            aria-label={tx("Search projects")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by project name, genre, or date..."
+            placeholder={tx("Search by project name, genre, or date...")}
             className="w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 pl-9 pr-3 py-2 text-xs text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-violet-500"
           />
         </div>
@@ -123,13 +127,13 @@ export function MyProjectsPage({
           </div>
 
           <select
-            aria-label="Sort projects"
+            aria-label={tx("Sort projects")}
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as 'updated' | 'name')}
             className="rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100"
           >
-            <option value="updated">Sort: Last Updated</option>
-            <option value="name">Sort: Name (A–Z)</option>
+            <option value="updated">{tx("Sort: Last Updated")}</option>
+            <option value="name">{tx("Sort: Name (A–Z)")}</option>
           </select>
         </div>
       </div>
@@ -166,7 +170,7 @@ export function MyProjectsPage({
                     <div className="flex items-center gap-2 max-w-md">
                       <input
                         type="text"
-                        aria-label="New project name"
+                        aria-label={tx("New project name")}
                         value={renameValue}
                         onChange={(e) => setRenameValue(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && commitRename(proj.id)}
@@ -182,7 +186,7 @@ export function MyProjectsPage({
                       </button>
                       <button
                         type="button"
-                        aria-label="Cancel rename"
+                        aria-label={tx("Cancel rename")}
                         onClick={() => setRenamingId(null)}
                         className="p-1.5 rounded-md border border-slate-200 dark:border-white/10"
                       >
@@ -277,7 +281,7 @@ export function MyProjectsPage({
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}
-        title="Delete Project Permanently?"
+        title={tx("Delete Project Permanently?")}
         description={
           pendingDelete
             ? `This will permanently remove "${pendingDelete.name}", its prompt versions, and any local media files stored in IndexedDB.`

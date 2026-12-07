@@ -30,6 +30,8 @@ import {
 import { generatePromptsWithServer } from '../../services/studioApi';
 import { ShotPlannerPanel } from '../shot-planner/ShotPlannerPanel';
 
+import { useUiLanguage, translateUiText } from '../../lib/i18n';
+
 interface PromptOutputStepProps {
   project: Project;
   models: ProviderModel[];
@@ -45,6 +47,8 @@ export function PromptOutputStep({
   geminiConfigured,
   onUpdateProject,
 }: PromptOutputStepProps) {
+  const uiLanguage = useUiLanguage();
+  const tx = (value: string) => translateUiText(uiLanguage, value);
   const [activeTab, setActiveTab] = useState<OutputTab>('final');
   const [generating, setGenerating] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -316,7 +320,7 @@ export function PromptOutputStep({
       {generating && (
         <div className="rounded-xl border border-violet-500/30 bg-violet-500/10 p-4 flex items-center gap-3 text-xs text-violet-700 dark:text-violet-200">
           <Loader2 className="h-4 w-4 animate-spin shrink-0" />
-          <span>Synthesizing contiguous Shot Breakdown, Final Prompt, Negative Prompt, and 4 Creative Variations...</span>
+          <span>{tx("Synthesizing contiguous Shot Breakdown, Final Prompt, Negative Prompt, and 4 Creative Variations...")}</span>
         </div>
       )}
 
@@ -353,7 +357,7 @@ export function PromptOutputStep({
           </div>
           {project.promptVersions.length === 0 ? (
             <p className="text-xs text-slate-500 dark:text-zinc-400">
-              No saved snapshots yet. Click <strong>Save Version</strong> to snapshot the current prompt and shot plan.
+              No saved snapshots yet. Click <strong>{tx("Save Version")}</strong> to snapshot the current prompt and shot plan.
             </p>
           ) : (
             <div className="space-y-2">
@@ -412,7 +416,7 @@ export function PromptOutputStep({
                 </pre>
               </div>
               <div>
-                <div className="text-[11px] font-semibold text-violet-500 mb-1">Current Active Draft</div>
+                <div className="text-[11px] font-semibold text-violet-500 mb-1">{tx("Current Active Draft")}</div>
                 <pre className="max-h-56 overflow-auto rounded-lg border border-violet-500/30 bg-slate-50 dark:bg-black/40 p-3 text-xs whitespace-pre-wrap font-mono-tabular text-slate-700 dark:text-zinc-300">
                   {draft.finalPrompt}
                 </pre>
@@ -426,7 +430,7 @@ export function PromptOutputStep({
       <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] overflow-hidden">
         <div
           role="tablist"
-          aria-label="Prompt Output Tabs"
+          aria-label={tx("Prompt Output Tabs")}
           className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-white/10 px-4 py-2.5 bg-slate-50 dark:bg-black/30"
         >
           <div className="flex flex-wrap items-center gap-1">
@@ -457,7 +461,7 @@ export function PromptOutputStep({
 
           {activeTab === 'final' && (
             <div className="flex items-center gap-2">
-              <span className="text-[11px] text-slate-500 dark:text-zinc-400">Verbosity:</span>
+              <span className="text-[11px] text-slate-500 dark:text-zinc-400">{tx("Verbosity:")}</span>
               <div className="flex items-center gap-1 p-0.5 rounded-md bg-slate-200/70 dark:bg-black/50">
                 {(['short', 'standard', 'detailed'] as PromptDetailMode[]).map((m) => (
                   <button
@@ -506,21 +510,21 @@ export function PromptOutputStep({
                 <div role="alert" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 flex items-center gap-2 text-xs text-amber-800 dark:text-amber-200">
                   <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
                   <span>
-                    Prompt exceeds {charLimit} character budget for the selected target model. Switch Verbosity to <strong>Short</strong> or trim text below.
+                    Prompt exceeds {charLimit} character budget for the selected target model. Switch Verbosity to <strong>{tx("Short")}</strong> or trim text below.
                   </span>
                 </div>
               )}
 
               <textarea
                 rows={14}
-                aria-label="Final Prompt Editor"
+                aria-label={tx("Final Prompt Editor")}
                 value={draft.finalPrompt}
                 onChange={(e) =>
                   onUpdateProject({
                     activePromptDraft: { ...draft, finalPrompt: e.target.value },
                   })
                 }
-                placeholder="Click 'Assemble Local Prompt' or 'Generate with Gemini AI' to build your Reference-Mapped prompt."
+                placeholder={tx("Click 'Assemble Local Prompt' or 'Generate with Gemini AI' to build your Reference-Mapped prompt.")}
                 className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/40 p-4 text-xs leading-relaxed font-mono-tabular text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-violet-500"
               />
             </div>
@@ -554,7 +558,7 @@ export function PromptOutputStep({
               </div>
               <textarea
                 rows={6}
-                aria-label="Negative Prompt Editor"
+                aria-label={tx("Negative Prompt Editor")}
                 value={draft.negativePrompt}
                 onChange={(e) =>
                   onUpdateProject({
@@ -570,7 +574,7 @@ export function PromptOutputStep({
             <div className="space-y-4">
               {draft.variations.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/15 p-8 text-center text-xs text-slate-500 dark:text-zinc-400">
-                  No variations generated yet. Click <strong>Assemble Local Prompt</strong> or <strong>Generate with Gemini AI</strong> to create Dynamic, Minimal, Emotional, and Performance-Focused approaches.
+                  No variations generated yet. Click <strong>{tx("Assemble Local Prompt")}</strong> or <strong>{tx("Generate with Gemini AI")}</strong> to create Dynamic, Minimal, Emotional, and Performance-Focused approaches.
                 </div>
               ) : (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

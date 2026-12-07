@@ -25,6 +25,8 @@ import { fetchHubStatus, testHubConnection } from '../../services/studioApi';
 import { parseOpenApiSpecSafe } from '../../lib/studio-logic';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 
+import { useUiLanguage, translateUiText } from '../../lib/i18n';
+
 interface ApiHubPageProps {
   role: UserRole;
   connections: ApiConnectionMetadata[];
@@ -46,6 +48,8 @@ export function ApiHubPage({
   onUpdateModels,
   onUpdateRouting,
 }: ApiHubPageProps) {
+  const uiLanguage = useUiLanguage();
+  const tx = (value: string) => translateUiText(uiLanguage, value);
   const [tab, setTab] = useState<HubTab>('overview');
   const [logs, setLogs] = useState<ApiRequestLog[]>([]);
   const [secretAvailability, setSecretAvailability] = useState<Record<string, boolean>>({});
@@ -216,25 +220,25 @@ export function ApiHubPage({
       {/* Real Overview Stats (No fabricated telemetry) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] p-4">
-          <div className="text-xs text-slate-500 dark:text-zinc-400">Registered Connections</div>
+          <div className="text-xs text-slate-500 dark:text-zinc-400">{tx("Registered Connections")}</div>
           <div className="mt-1 text-2xl font-semibold font-mono-tabular text-slate-900 dark:text-zinc-100">
             {connections.length}
           </div>
         </div>
         <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] p-4">
-          <div className="text-xs text-slate-500 dark:text-zinc-400">Healthy / Active</div>
+          <div className="text-xs text-slate-500 dark:text-zinc-400">{tx("Healthy / Active")}</div>
           <div className="mt-1 text-2xl font-semibold font-mono-tabular text-emerald-600 dark:text-emerald-400">
             {healthyCount}
           </div>
         </div>
         <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] p-4">
-          <div className="text-xs text-slate-500 dark:text-zinc-400">Failed / Error</div>
+          <div className="text-xs text-slate-500 dark:text-zinc-400">{tx("Failed / Error")}</div>
           <div className="mt-1 text-2xl font-semibold font-mono-tabular text-red-500">
             {errorCount}
           </div>
         </div>
         <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] p-4">
-          <div className="text-xs text-slate-500 dark:text-zinc-400">Server Logged Calls</div>
+          <div className="text-xs text-slate-500 dark:text-zinc-400">{tx("Server Logged Calls")}</div>
           <div className="mt-1 text-2xl font-semibold font-mono-tabular text-violet-600 dark:text-violet-400">
             {logs.length}
           </div>
@@ -396,62 +400,62 @@ export function ApiHubPage({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="block">
-                <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Connection Name</span>
+                <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Connection Name")}</span>
                 <input
                   type="text"
                   required
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  placeholder="e.g., Custom Lip-Sync Service"
+                  placeholder={tx("e.g., Custom Lip-Sync Service")}
                   className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100"
                 />
               </label>
 
               <label className="block">
-                <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Service Category</span>
+                <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Service Category")}</span>
                 <select
                   value={newCategory}
                   onChange={(e) => setNewCategory(e.target.value as ProviderCategory)}
                   className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100"
                 >
-                  <option value="Custom REST API">Custom REST API</option>
-                  <option value="Video Generation">Video Generation</option>
-                  <option value="Alignment / Lip Sync">Alignment / Lip Sync</option>
-                  <option value="Image Understanding">Image Understanding</option>
-                  <option value="Audio Understanding">Audio Understanding</option>
-                  <option value="Video Understanding">Video Understanding</option>
-                  <option value="Transcription">Transcription</option>
-                  <option value="LLM / Text Generation">LLM / Text Generation</option>
-                  <option value="Storage">Storage</option>
+                  <option value="Custom REST API">{tx("Custom REST API")}</option>
+                  <option value="Video Generation">{tx("Video Generation")}</option>
+                  <option value="Alignment / Lip Sync">{tx("Alignment / Lip Sync")}</option>
+                  <option value="Image Understanding">{tx("Image Understanding")}</option>
+                  <option value="Audio Understanding">{tx("Audio Understanding")}</option>
+                  <option value="Video Understanding">{tx("Video Understanding")}</option>
+                  <option value="Transcription">{tx("Transcription")}</option>
+                  <option value="LLM / Text Generation">{tx("LLM / Text Generation")}</option>
+                  <option value="Storage">{tx("Storage")}</option>
                 </select>
               </label>
 
               <label className="block">
-                <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Protocol</span>
+                <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Protocol")}</span>
                 <select
                   value={newProtocol}
                   onChange={(e) => setNewProtocol(e.target.value as ApiProtocol)}
                   className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100"
                 >
-                  <option value="REST/JSON">REST/JSON (Active)</option>
-                  <option value="GraphQL">GraphQL (Adapter required)</option>
-                  <option value="WebSocket">WebSocket (Adapter required)</option>
-                  <option value="Webhook">Webhook (Adapter required)</option>
+                  <option value="REST/JSON">{tx("REST/JSON (Active)")}</option>
+                  <option value="GraphQL">{tx("GraphQL (Adapter required)")}</option>
+                  <option value="WebSocket">{tx("WebSocket (Adapter required)")}</option>
+                  <option value="Webhook">{tx("Webhook (Adapter required)")}</option>
                 </select>
               </label>
 
               <label className="block">
-                <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Auth Method</span>
+                <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Auth Method")}</span>
                 <select
                   value={newAuthMethod}
                   onChange={(e) => setNewAuthMethod(e.target.value as AuthMethod)}
                   className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100"
                 >
-                  <option value="None">None — public connectivity probe only</option>
-                  <option value="Secret Reference" disabled>Server Secret Reference (not enabled yet)</option>
-                  <option value="Bearer Token" disabled>Bearer Token (not enabled yet)</option>
-                  <option value="API Key Header" disabled>API Key Header (not enabled yet)</option>
-                  <option value="OAuth2" disabled>OAuth2 (not enabled yet)</option>
+                  <option value="None">{tx("None — public connectivity probe only")}</option>
+                  <option value="Secret Reference" disabled>{tx("Server Secret Reference (not enabled yet)")}</option>
+                  <option value="Bearer Token" disabled>{tx("Bearer Token (not enabled yet)")}</option>
+                  <option value="API Key Header" disabled>{tx("API Key Header (not enabled yet)")}</option>
+                  <option value="OAuth2" disabled>{tx("OAuth2 (not enabled yet)")}</option>
                 </select>
               </label>
             </div>
@@ -464,7 +468,7 @@ export function ApiHubPage({
                 type="url"
                 value={newBaseUrl}
                 onChange={(e) => setNewBaseUrl(e.target.value)}
-                placeholder="https://api.example.com"
+                placeholder={tx("https://api.example.com")}
                 className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs font-mono-tabular text-slate-900 dark:text-zinc-100"
               />
             </label>
@@ -474,7 +478,7 @@ export function ApiHubPage({
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <label className="block">
-                <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">API Version</span>
+                <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("API Version")}</span>
                 <input
                   type="text"
                   value={newApiVersion}
@@ -483,12 +487,12 @@ export function ApiHubPage({
                 />
               </label>
               <label className="block">
-                <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Model Name</span>
+                <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Model Name")}</span>
                 <input
                   type="text"
                   value={newModelName}
                   onChange={(e) => setNewModelName(e.target.value)}
-                  placeholder="e.g., align-v2"
+                  placeholder={tx("e.g., align-v2")}
                   className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs font-mono-tabular text-slate-900 dark:text-zinc-100"
                 />
               </label>
@@ -499,7 +503,7 @@ export function ApiHubPage({
 
             <div className="grid grid-cols-3 gap-3">
               <label className="block">
-                <span className="text-xs text-slate-600 dark:text-zinc-400">Timeout (ms)</span>
+                <span className="text-xs text-slate-600 dark:text-zinc-400">{tx("Timeout (ms)")}</span>
                 <input
                   type="number"
                   min={1000}
@@ -510,7 +514,7 @@ export function ApiHubPage({
                 />
               </label>
               <label className="block">
-                <span className="text-xs text-slate-600 dark:text-zinc-400">Retries</span>
+                <span className="text-xs text-slate-600 dark:text-zinc-400">{tx("Retries")}</span>
                 <input
                   type="number"
                   min={0}
@@ -521,7 +525,7 @@ export function ApiHubPage({
                 />
               </label>
               <label className="block">
-                <span className="text-xs text-slate-600 dark:text-zinc-400">Rate Limit (RPM)</span>
+                <span className="text-xs text-slate-600 dark:text-zinc-400">{tx("Rate Limit (RPM)")}</span>
                 <input
                   type="number"
                   min={1}
@@ -534,12 +538,12 @@ export function ApiHubPage({
             </div>
 
             <label className="block">
-              <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Description</span>
+              <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Description")}</span>
               <input
                 type="text"
                 value={newDesc}
                 onChange={(e) => setNewDesc(e.target.value)}
-                placeholder="Describe capabilities and constraints..."
+                placeholder={tx("Describe capabilities and constraints...")}
                 className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100"
               />
             </label>
@@ -567,7 +571,7 @@ export function ApiHubPage({
             </p>
             <textarea
               rows={9}
-              aria-label="OpenAPI JSON Input"
+              aria-label={tx("OpenAPI JSON Input")}
               value={openApiText}
               onChange={(e) => setOpenApiText(e.target.value)}
               placeholder='{"openapi":"3.0.0","info":{"title":"Video API","version":"1.0"},"servers":[{"url":"https://api.example.com"}],"paths":{"/v1/generate":{"post":{"summary":"Generate clip"}}}}'
@@ -609,11 +613,11 @@ export function ApiHubPage({
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-black/40 border-b border-slate-200 dark:border-white/10 text-slate-500 dark:text-zinc-400">
                 <tr>
-                  <th className="py-3 px-4 font-medium">Model</th>
-                  <th className="py-3 px-4 font-medium">Inputs</th>
-                  <th className="py-3 px-4 font-medium">Max Chars</th>
-                  <th className="py-3 px-4 font-medium">JSON / Seed / Neg Field</th>
-                  <th className="py-3 px-4 font-medium">Status</th>
+                  <th className="py-3 px-4 font-medium">{tx("Model")}</th>
+                  <th className="py-3 px-4 font-medium">{tx("Inputs")}</th>
+                  <th className="py-3 px-4 font-medium">{tx("Max Chars")}</th>
+                  <th className="py-3 px-4 font-medium">{tx("JSON / Seed / Neg Field")}</th>
+                  <th className="py-3 px-4 font-medium">{tx("Status")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-white/10">
@@ -668,7 +672,7 @@ export function ApiHubPage({
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <label className="text-xs text-slate-600 dark:text-zinc-300 flex items-center gap-2">
-                  <span>Primary:</span>
+                  <span>{tx("Primary:")}</span>
                   <select
                     disabled={!isAdmin}
                     value={rule.primaryConnectionId}
@@ -706,11 +710,11 @@ export function ApiHubPage({
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 dark:bg-black/40 border-b border-slate-200 dark:border-white/10 text-slate-500 dark:text-zinc-400">
                   <tr>
-                    <th className="py-2.5 px-4 font-medium">Event ID</th>
-                    <th className="py-2.5 px-4 font-medium">Provider</th>
-                    <th className="py-2.5 px-4 font-medium">Task</th>
-                    <th className="py-2.5 px-4 font-medium">Duration</th>
-                    <th className="py-2.5 px-4 font-medium">Result</th>
+                    <th className="py-2.5 px-4 font-medium">{tx("Event ID")}</th>
+                    <th className="py-2.5 px-4 font-medium">{tx("Provider")}</th>
+                    <th className="py-2.5 px-4 font-medium">{tx("Task")}</th>
+                    <th className="py-2.5 px-4 font-medium">{tx("Duration")}</th>
+                    <th className="py-2.5 px-4 font-medium">{tx("Result")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 dark:divide-white/10">
@@ -736,7 +740,7 @@ export function ApiHubPage({
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}
-        title="Delete Provider Connection?"
+        title={tx("Delete Provider Connection?")}
         description={pendingDelete ? `Remove "${pendingDelete.name}" from API Hub?` : ''}
         confirmLabel="Remove Connection"
         onConfirm={() => {
