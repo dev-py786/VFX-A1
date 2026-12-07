@@ -127,6 +127,8 @@ async function extractVideoKeyframes(file: File): Promise<{ durationSec?: number
 }
 
 function AudioPlayerRow({ asset, onReplace, onRemove }: { asset: Asset; onReplace: () => void; onRemove: () => void }) {
+  const uiLanguage = useUiLanguage();
+  const tx = (value: string) => translateUiText(uiLanguage, value);
   const [playing, setPlaying] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
