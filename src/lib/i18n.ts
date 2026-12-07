@@ -333,6 +333,13 @@ const FA_UI_TEXT: Record<string, string> = {
   "Rapid horizontal whip-pan with directional motion blur; delivers a punchy transition between shots.": "چرخش سریع افقی دوربین با محوشدگی حرکتی؛ انتقال ضربتی و پرانرژی بین نماها.",
   "Low-angle tracking move traveling alongside or toward the subject; emphasizes stature, authority, and presence.": "حرکت تعقیبی از زاویه پایین؛ حس ابهت، اقتدار و حضور قدرتمند سوژه را تقویت می‌کند.",
   "Lateral camera slide with strong foreground/background parallax; reveals spatial layers and a dimensional cinematic feel.": "حرکت افقی دوربین با اختلاف حرکت پیش‌زمینه و پس‌زمینه؛ عمق و حس سه‌بعدی سینمایی ایجاد می‌کند.",
+  "selected": "انتخاب‌شده",
+  "Handheld organic shake conflicts with motorized Gimbal stabilization.": "لرزش طبیعی دوربین روی دست با لرزش‌گیری نرم و موتوری گیمبال در تضاد است.",
+  "Handheld shake conflicts with motorized Gimbal stabilization.": "لرزش دوربین روی دست با لرزش‌گیری موتوری گیمبال در تضاد است.",
+  "Handheld shake conflicts with smooth Gimbal Tracking.": "لرزش دوربین روی دست با حرکت تعقیبی نرم گیمبال در تضاد است.",
+  "Choose either the general Handheld profile or the more specific Handheld Shake profile, not both.": "فقط یکی از حالت‌های عمومی دوربین روی دست یا لرزش دستی را انتخاب کنید.",
+  "Choose either general Gimbal stabilization or the combined Gimbal Tracking move, not both.": "فقط یکی از حالت‌های لرزش‌گیری گیمبال یا تعقیب با گیمبال را انتخاب کنید."
+};جاد می‌کند.",
   "selected": "انتخاب‌شده"
 }; عمق و حس سه‌بعدی سینمایی ایجاد می‌کند."
 };
@@ -341,6 +348,8 @@ export function translateUiText(language: UiLanguage, value: string): string {
   if (language !== 'fa') return value;
   const key = value.trim();
   if (FA_UI_TEXT[key]) return FA_UI_TEXT[key];
+  const staticConflict = key.match(/^Static \/ Locked-Off conflicts with (.+)\. Remove Static or switch to Rack Focus only\.$/);
+  if (staticConflict) return `حرکت ثابت با «${staticConflict[1]}» قابل ترکیب نیست؛ حالت ثابت را حذف کنید یا فقط Rack Focus را نگه دارید.`;
   const provider = key.match(/^Remove "(.+)" from API Hub\?$/);
   if (provider) return `اتصال «${provider[1]}» از API Hub حذف شود؟`;
   return value;

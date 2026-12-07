@@ -173,7 +173,7 @@ export function CameraAndSettingsStep({
                 {tx("Contradictory Movement Selection")}
               </div>
               {movementConflicts.map((c, idx) => (
-                <p key={idx}>• {c.reason}</p>
+                <p key={idx}>• {tx(c.reason)}</p>
               ))}
             </div>
           )}
