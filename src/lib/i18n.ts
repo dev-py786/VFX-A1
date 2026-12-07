@@ -339,9 +339,6 @@ const FA_UI_TEXT: Record<string, string> = {
   "Handheld shake conflicts with smooth Gimbal Tracking.": "لرزش دوربین روی دست با حرکت تعقیبی نرم گیمبال در تضاد است.",
   "Choose either the general Handheld profile or the more specific Handheld Shake profile, not both.": "فقط یکی از حالت‌های عمومی دوربین روی دست یا لرزش دستی را انتخاب کنید.",
   "Choose either general Gimbal stabilization or the combined Gimbal Tracking move, not both.": "فقط یکی از حالت‌های لرزش‌گیری گیمبال یا تعقیب با گیمبال را انتخاب کنید."
-};جاد می‌کند.",
-  "selected": "انتخاب‌شده"
-}; عمق و حس سه‌بعدی سینمایی ایجاد می‌کند."
 };
 
 export function translateUiText(language: UiLanguage, value: string): string {
