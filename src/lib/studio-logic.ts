@@ -106,6 +106,8 @@ const CONTRADICTORY_MOVEMENT_PAIRS: Array<[CameraMovementId, CameraMovementId, s
   ['handheld-shake', 'gimbal', 'Handheld shake conflicts with motorized Gimbal stabilization.'],
   ['handheld', 'gimbal-tracking', 'Handheld shake conflicts with smooth Gimbal Tracking.'],
   ['handheld-shake', 'gimbal-tracking', 'Handheld shake conflicts with smooth Gimbal Tracking.'],
+  ['handheld', 'handheld-shake', 'Choose either the general Handheld profile or the more specific Handheld Shake profile, not both.'],
+  ['gimbal', 'gimbal-tracking', 'Choose either general Gimbal stabilization or the combined Gimbal Tracking move, not both.'],
 ];
 
 export function detectCameraMovementConflicts(movements: CameraMovementId[]): MovementConflict[] {

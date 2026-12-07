@@ -156,7 +156,7 @@ export function CameraAndSettingsStep({
         <div className="pt-4 border-t border-slate-200 dark:border-white/10 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-slate-700 dark:text-zinc-200">
-              Camera Movement & Stabilization ({cam.selectedMovements.length} selected)
+              {tx('Camera Movement & Stabilization')} ({cam.selectedMovements.length} {tx('selected')})
             </span>
             <span className="text-[11px] text-slate-500 dark:text-zinc-400">
               {tx("Physical camera travel is separated from optical/digital lens zoom.")}
@@ -181,7 +181,7 @@ export function CameraAndSettingsStep({
           <div className="space-y-3">
             <div>
               <div className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 mb-2">
-                Physical Camera Movement
+                {tx('Physical Camera Movement')}
               </div>
               <div className="flex flex-wrap gap-2">
                 {physicalMovements.map((m) => {
@@ -209,7 +209,7 @@ export function CameraAndSettingsStep({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <div className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 mb-2">
-                  Optical / Digital Lens Change
+                  {tx('Optical / Digital Lens Change')}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {opticalMovements.map((m) => {
@@ -236,7 +236,7 @@ export function CameraAndSettingsStep({
 
               <div>
                 <div className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 mb-2">
-                  Stabilization Style
+                  {tx('Stabilization Style')}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {stabilizationMovements.map((m) => {
@@ -246,7 +246,7 @@ export function CameraAndSettingsStep({
                         key={m.id}
                         type="button"
                         aria-pressed={active}
-                        title={m.description}
+                        title={tx(m.description)}
                         onClick={() => toggleMovement(m.id)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
                           active
@@ -254,7 +254,7 @@ export function CameraAndSettingsStep({
                             : 'bg-slate-50 dark:bg-[#161923] border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-300 hover:border-violet-400/50'
                         }`}
                       >
-                        {m.label}
+                        {uiLanguage === 'fa' ? m.labelFa : m.label}
                       </button>
                     );
                   })}

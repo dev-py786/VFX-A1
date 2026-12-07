@@ -332,7 +332,9 @@ const FA_UI_TEXT: Record<string, string> = {
   "Sweeping vertical crane rise or descent that reveals scale and elevation; creates an epic, grand cinematic feeling.": "حرکت عمودی کرین به بالا یا پایین؛ مقیاس و ارتفاع صحنه را آشکار می‌کند و حس حماسی و باشکوه می‌سازد.",
   "Rapid horizontal whip-pan with directional motion blur; delivers a punchy transition between shots.": "چرخش سریع افقی دوربین با محوشدگی حرکتی؛ انتقال ضربتی و پرانرژی بین نماها.",
   "Low-angle tracking move traveling alongside or toward the subject; emphasizes stature, authority, and presence.": "حرکت تعقیبی از زاویه پایین؛ حس ابهت، اقتدار و حضور قدرتمند سوژه را تقویت می‌کند.",
-  "Lateral camera slide with strong foreground/background parallax; reveals spatial layers and a dimensional cinematic feel.": "حرکت افقی دوربین با اختلاف حرکت پیش‌زمینه و پس‌زمینه؛ عمق و حس سه‌بعدی سینمایی ایجاد می‌کند."
+  "Lateral camera slide with strong foreground/background parallax; reveals spatial layers and a dimensional cinematic feel.": "حرکت افقی دوربین با اختلاف حرکت پیش‌زمینه و پس‌زمینه؛ عمق و حس سه‌بعدی سینمایی ایجاد می‌کند.",
+  "selected": "انتخاب‌شده"
+}; عمق و حس سه‌بعدی سینمایی ایجاد می‌کند."
 };
 
 export function translateUiText(language: UiLanguage, value: string): string {
