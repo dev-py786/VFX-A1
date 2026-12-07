@@ -28,7 +28,7 @@ import {
   DEFAULT_TASK_ROUTING,
 } from './lib/presets';
 import { createBlankProject, createDemoProject } from './lib/demo-data';
-import { getTranslations } from './lib/i18n';
+import { getTranslations, UiLanguageContext, translateUiText } from './lib/i18n';
 import {
   clearAllLocalStudioData,
   deleteLocalProject,
@@ -72,6 +72,7 @@ export default function App() {
   const [geminiConfigured, setGeminiConfigured] = useState(false);
 
   const t = useMemo(() => getTranslations(appSettings.uiLanguage), [appSettings.uiLanguage]);
+  const tx = (value: string) => translateUiText(appSettings.uiLanguage, value);
 
   // Initial load from IndexedDB + server health
   useEffect(() => {
@@ -305,6 +306,7 @@ export default function App() {
   };
 
   return (
+    <UiLanguageContext.Provider value={appSettings.uiLanguage}>
     <div className="min-h-screen flex bg-slate-50 text-slate-900 dark:bg-[#090A0F] dark:text-zinc-100">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col border-r border-slate-200 dark:border-white/10 bg-white dark:bg-[#0D0E14] shrink-0">
@@ -322,7 +324,7 @@ export default function App() {
           </div>
         </div>
 
-        <nav aria-label="Primary Sidebar Navigation" className="flex-1 p-3 space-y-1">
+        <nav aria-label={tx("Primary Sidebar Navigation")} className="flex-1 p-3 space-y-1">
           {navItems.map((item) => {
             const active = activePage === item.id;
             return (
@@ -372,14 +374,14 @@ export default function App() {
               </span>
               <button
                 type="button"
-                aria-label="Close navigation menu"
+                aria-label={tx("Close navigation menu")}
                 onClick={() => setMobileMenuOpen(false)}
                 className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <nav aria-label="Mobile Navigation" className="flex-1 p-3 space-y-1">
+            <nav aria-label={tx("Mobile Navigation")} className="flex-1 p-3 space-y-1">
               {navItems.map((item) => (
                 <button
                   key={item.id}
@@ -420,14 +422,14 @@ export default function App() {
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
-              aria-label="Open navigation menu"
+              aria-label={tx("Open navigation menu")}
               onClick={() => setMobileMenuOpen(true)}
               className="lg:hidden p-2 rounded-lg border border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-200"
             >
               <Menu className="h-4 w-4" />
             </button>
             <div className="flex items-center gap-2 text-xs min-w-0">
-              <span className="text-slate-500 dark:text-zinc-400 hidden sm:inline">Workspace</span>
+              <span className="text-slate-500 dark:text-zinc-400 hidden sm:inline">{tx("Workspace")}</span>
               <span className="text-slate-400 hidden sm:inline" aria-hidden="true">/</span>
               <span className="font-semibold text-slate-900 dark:text-zinc-100 truncate">
                 {pageTitleMap[activePage]}
@@ -503,7 +505,7 @@ export default function App() {
 
               {/* 5-Step Guided Progress Bar */}
               <nav
-                aria-label="Studio Workflow Steps"
+                aria-label={tx("Studio Workflow Steps")}
                 className="grid grid-cols-2 sm:grid-cols-5 gap-2"
               >
                 {studioSteps.map((st) => {
@@ -543,12 +545,12 @@ export default function App() {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <label className="block">
-                      <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Project Name</span>
+                      <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Project Name")}</span>
                       <input
                         type="text"
                         value={activeProject.name}
                         onChange={(e) => updateActiveProject({ name: e.target.value })}
-                        placeholder="e.g., Neon Echoes — Official Music Video"
+                        placeholder={tx("e.g., Neon Echoes — Official Music Video")}
                         className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-violet-500"
                       />
                     </label>
@@ -561,32 +563,16 @@ export default function App() {
                         type="text"
                         value={activeProject.musicGenreStyle}
                         onChange={(e) => updateActiveProject({ musicGenreStyle: e.target.value })}
-                        placeholder="e.g., Dark Synth Pop, Acoustic Ballad, Drill"
+                        placeholder={tx("e.g., Dark Synth Pop, Acoustic Ballad, Drill")}
                         className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-violet-500"
                       />
                     </label>
 
-                    <label className="block">
-                      <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">
-                        Prompt Output Language
-                      </span>
-                      <select
-                        value={activeProject.settings.outputLanguage}
-                        onChange={(e) =>
-                          updateActiveProject({
-                            settings: {
-                              ...activeProject.settings,
-                              outputLanguage: e.target.value as OutputLanguageOption,
-                            },
-                          })
-                        }
-                        className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-sm text-slate-900 dark:text-zinc-100"
-                      >
-                        <option value="English">English</option>
-                        <option value="Persian">Persian (فارسی)</option>
-                        <option value="Custom">Custom</option>
-                      </select>
-                    </label>
+                    <div className="block">
+<span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx('Prompt Output Language')}</span>
+<div className="mt-1 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-black/40 px-3 py-2 text-sm font-semibold text-slate-700 dark:text-zinc-200">English</div>
+<p className="mt-1 text-[11px] text-slate-500 dark:text-zinc-400">{tx('Prompt language is fixed to English. The interface language does not change generated prompts.')}</p>
+</div>
 
                     <div className="block">
                       <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">
@@ -606,7 +592,7 @@ export default function App() {
                       rows={3}
                       value={activeProject.description}
                       onChange={(e) => updateActiveProject({ description: e.target.value })}
-                      placeholder="Describe narrative arc, mood shifts, or lyrical themes..."
+                      placeholder={tx("Describe narrative arc, mood shifts, or lyrical themes...")}
                       className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-violet-500"
                     />
                   </label>
@@ -718,5 +704,6 @@ export default function App() {
         </main>
       </div>
     </div>
+    </UiLanguageContext.Provider>
   );
 }

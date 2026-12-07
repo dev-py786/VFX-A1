@@ -769,7 +769,7 @@ export const DEFAULT_TASK_ROUTING: TaskRoutingRule[] = [
 ];
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
-  uiLanguage: 'en',
+  uiLanguage: 'fa',
   theme: 'dark',
   defaultOutputLanguage: 'English',
   defaultDurationPreset: 15,

@@ -24,6 +24,8 @@ import { CAMERA_MOVEMENT_CATALOG, SHOT_TYPE_CATALOG } from '../../lib/presets';
 import { detectCameraMovementConflicts } from '../../lib/studio-logic';
 import { ShotIllustration } from '../../components/ShotIllustration';
 
+import { useUiLanguage, translateUiText } from '../../lib/i18n';
+
 interface CameraAndSettingsStepProps {
   project: Project;
   models: ProviderModel[];
@@ -39,6 +41,8 @@ export function CameraAndSettingsStep({
   onUpdatePerformance,
   onUpdateSettings,
 }: CameraAndSettingsStepProps) {
+  const uiLanguage = useUiLanguage();
+  const tx = (value: string) => translateUiText(uiLanguage, value);
   const [angleFilter, setAngleFilter] = useState<'All' | 'Framing' | 'Angle' | 'Perspective'>('All');
 
   const cam = project.cameraDirection;
@@ -137,10 +141,10 @@ export function CameraAndSettingsStep({
                 <ShotIllustration shotType={shot.id} active={active} />
                 <div>
                   <div className="text-xs font-semibold text-slate-900 dark:text-zinc-100 truncate">
-                    {shot.label}
+                    {uiLanguage === 'fa' ? shot.labelFa : shot.label}
                   </div>
                   <p className="mt-0.5 text-[11px] leading-snug text-slate-500 dark:text-zinc-400 line-clamp-2">
-                    {shot.description}
+                    {uiLanguage === 'fa' ? shot.descriptionFa : shot.description}
                   </p>
                 </div>
               </button>
@@ -187,7 +191,7 @@ export function CameraAndSettingsStep({
                       key={m.id}
                       type="button"
                       aria-pressed={active}
-                      title={m.description}
+                      title={tx(m.description)}
                       onClick={() => toggleMovement(m.id)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
                         active
@@ -195,7 +199,7 @@ export function CameraAndSettingsStep({
                           : 'bg-slate-50 dark:bg-[#161923] border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-300 hover:border-violet-400/50'
                       }`}
                     >
-                      {m.label}
+                      {uiLanguage === 'fa' ? m.labelFa : m.label}
                     </button>
                   );
                 })}
@@ -263,52 +267,52 @@ export function CameraAndSettingsStep({
         {/* Composition & Descriptive Lens Feel */}
         <div className="pt-4 border-t border-slate-200 dark:border-white/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <label className="block">
-            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Composition Framing</span>
+            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Composition Framing")}</span>
             <select
               value={cam.framing}
               onChange={(e) => onUpdateCamera({ ...cam, framing: e.target.value as FramingComposition })}
               className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100"
             >
-              <option value="Rule of Thirds">Rule of Thirds</option>
-              <option value="Centered">Centered</option>
-              <option value="Symmetry">Symmetry</option>
-              <option value="Dynamic Off-Center">Dynamic Off-Center</option>
+              <option value="Rule of Thirds">{tx("Rule of Thirds")}</option>
+              <option value="Centered">{tx("Centered")}</option>
+              <option value="Symmetry">{tx("Symmetry")}</option>
+              <option value="Dynamic Off-Center">{tx("Dynamic Off-Center")}</option>
             </select>
           </label>
           <label className="block">
-            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Headroom</span>
+            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Headroom")}</span>
             <select
               value={cam.headroom}
               onChange={(e) => onUpdateCamera({ ...cam, headroom: e.target.value as HeadroomStyle })}
               className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100"
             >
-              <option value="Tight">Tight</option>
-              <option value="Standard">Standard</option>
-              <option value="Generous">Generous</option>
+              <option value="Tight">{tx("Tight")}</option>
+              <option value="Standard">{tx("Standard")}</option>
+              <option value="Generous">{tx("Generous")}</option>
             </select>
           </label>
           <label className="block">
-            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Depth of Field</span>
+            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Depth of Field")}</span>
             <select
               value={cam.depthOfField}
               onChange={(e) => onUpdateCamera({ ...cam, depthOfField: e.target.value as DepthOfFieldStyle })}
               className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100"
             >
-              <option value="Shallow">Shallow Focus</option>
-              <option value="Balanced">Balanced</option>
-              <option value="Deep Focus">Deep Focus</option>
+              <option value="Shallow">{tx("Shallow Focus")}</option>
+              <option value="Balanced">{tx("Balanced")}</option>
+              <option value="Deep Focus">{tx("Deep Focus")}</option>
             </select>
           </label>
           <label className="block">
-            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Descriptive Lens Feel</span>
+            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Descriptive Lens Feel")}</span>
             <select
               value={cam.lensFeel}
               onChange={(e) => onUpdateCamera({ ...cam, lensFeel: e.target.value as LensFeel })}
               className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100"
             >
-              <option value="Wide">Wide Feel</option>
-              <option value="Normal">Normal Natural Feel</option>
-              <option value="Portrait / Telephoto">Portrait / Telephoto Feel</option>
+              <option value="Wide">{tx("Wide Feel")}</option>
+              <option value="Normal">{tx("Normal Natural Feel")}</option>
+              <option value="Portrait / Telephoto">{tx("Portrait / Telephoto Feel")}</option>
             </select>
           </label>
         </div>
@@ -347,7 +351,7 @@ export function CameraAndSettingsStep({
             <div className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block">
-                  <span className="text-xs text-slate-600 dark:text-zinc-300">Hands, Fingers & Wrists</span>
+                  <span className="text-xs text-slate-600 dark:text-zinc-300">{tx("Hands, Fingers & Wrists")}</span>
                   <select
                     value={perf.handMotion}
                     onChange={(e) =>
@@ -355,15 +359,15 @@ export function CameraAndSettingsStep({
                     }
                     className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-2.5 py-1.5 text-xs text-slate-900 dark:text-zinc-100"
                   >
-                    <option value="Auto">Auto</option>
-                    <option value="Subtle">Subtle Natural Phrasing</option>
-                    <option value="Expressive">Expressive Gesture</option>
-                    <option value="Minimal">Minimal</option>
+                    <option value="Auto">{tx("Auto")}</option>
+                    <option value="Subtle">{tx("Subtle Natural Phrasing")}</option>
+                    <option value="Expressive">{tx("Expressive Gesture")}</option>
+                    <option value="Minimal">{tx("Minimal")}</option>
                   </select>
                 </label>
 
                 <label className="block">
-                  <span className="text-xs text-slate-600 dark:text-zinc-300">Head & Gaze</span>
+                  <span className="text-xs text-slate-600 dark:text-zinc-300">{tx("Head & Gaze")}</span>
                   <select
                     value={perf.headAndGaze}
                     onChange={(e) =>
@@ -371,15 +375,15 @@ export function CameraAndSettingsStep({
                     }
                     className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-2.5 py-1.5 text-xs text-slate-900 dark:text-zinc-100"
                   >
-                    <option value="Auto">Auto</option>
-                    <option value="Direct Lens Contact">Direct Lens Contact</option>
-                    <option value="Profile / Reflective">Profile / Reflective</option>
-                    <option value="Dynamic Scanning">Dynamic Scanning</option>
+                    <option value="Auto">{tx("Auto")}</option>
+                    <option value="Direct Lens Contact">{tx("Direct Lens Contact")}</option>
+                    <option value="Profile / Reflective">{tx("Profile / Reflective")}</option>
+                    <option value="Dynamic Scanning">{tx("Dynamic Scanning")}</option>
                   </select>
                 </label>
 
                 <label className="block">
-                  <span className="text-xs text-slate-600 dark:text-zinc-300">Facial Emotion Intensity</span>
+                  <span className="text-xs text-slate-600 dark:text-zinc-300">{tx("Facial Emotion Intensity")}</span>
                   <select
                     value={perf.facialIntensity}
                     onChange={(e) =>
@@ -387,15 +391,15 @@ export function CameraAndSettingsStep({
                     }
                     className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-2.5 py-1.5 text-xs text-slate-900 dark:text-zinc-100"
                   >
-                    <option value="Auto">Auto</option>
-                    <option value="Restrained">Restrained</option>
-                    <option value="Emotional">Emotional</option>
-                    <option value="Intense">Intense</option>
+                    <option value="Auto">{tx("Auto")}</option>
+                    <option value="Restrained">{tx("Restrained")}</option>
+                    <option value="Emotional">{tx("Emotional")}</option>
+                    <option value="Intense">{tx("Intense")}</option>
                   </select>
                 </label>
 
                 <label className="block">
-                  <span className="text-xs text-slate-600 dark:text-zinc-300">Body Movement</span>
+                  <span className="text-xs text-slate-600 dark:text-zinc-300">{tx("Body Movement")}</span>
                   <select
                     value={perf.bodyMovement}
                     onChange={(e) =>
@@ -403,17 +407,17 @@ export function CameraAndSettingsStep({
                     }
                     className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-2.5 py-1.5 text-xs text-slate-900 dark:text-zinc-100"
                   >
-                    <option value="Auto">Auto</option>
-                    <option value="Rhythmic Groove">Rhythmic Groove</option>
-                    <option value="High-Energy Stage">High-Energy Stage</option>
-                    <option value="Still / Stoic">Still / Stoic</option>
+                    <option value="Auto">{tx("Auto")}</option>
+                    <option value="Rhythmic Groove">{tx("Rhythmic Groove")}</option>
+                    <option value="High-Energy Stage">{tx("High-Energy Stage")}</option>
+                    <option value="Still / Stoic">{tx("Still / Stoic")}</option>
                   </select>
                 </label>
               </div>
 
               <div>
                 <div className="flex items-center justify-between text-xs text-slate-600 dark:text-zinc-300">
-                  <span>Performance Energy Level</span>
+                  <span>{tx("Performance Energy Level")}</span>
                   <span className="font-mono-tabular font-semibold text-violet-500">{perf.energyLevel} / 10</span>
                 </div>
                 <input
@@ -446,7 +450,7 @@ export function CameraAndSettingsStep({
           <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-white/10 pb-3">
             <div className="flex items-center gap-2">
               <Mic className="h-4 w-4 text-violet-500" />
-              <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100">Lip Sync Studio</h2>
+              <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100">{tx("Lip Sync Studio")}</h2>
             </div>
             <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-black/40 border border-slate-200 dark:border-white/10">
               {(['High', 'Medium', 'Off'] as LipSyncPriority[]).map((lvl) => (
@@ -468,10 +472,10 @@ export function CameraAndSettingsStep({
 
           {settings.lipSyncPriority === 'High' && (
             <ul className="text-xs text-slate-600 dark:text-zinc-300 space-y-1.5 list-disc pl-4">
-              <li>Directs tight lip, jaw, and breath alignment with original vocal syllables.</li>
-              <li>Requires unobstructed mouth visibility in vocal performance shots.</li>
-              <li>Enforces strict facial identity preservation across every lip-sync cut.</li>
-              <li>Anchors to the Original Audio Reference without requesting synthetic vocal replacement.</li>
+              <li>{tx("Directs tight lip, jaw, and breath alignment with original vocal syllables.")}</li>
+              <li>{tx("Requires unobstructed mouth visibility in vocal performance shots.")}</li>
+              <li>{tx("Enforces strict facial identity preservation across every lip-sync cut.")}</li>
+              <li>{tx("Anchors to the Original Audio Reference without requesting synthetic vocal replacement.")}</li>
             </ul>
           )}
 
@@ -490,7 +494,7 @@ export function CameraAndSettingsStep({
           <div className="rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 p-3 flex items-start gap-2.5 text-[11px] leading-relaxed text-slate-600 dark:text-zinc-400">
             <Info className="h-4 w-4 text-violet-500 shrink-0 mt-0.5" />
             <span>
-              <strong>Model Capability Notice:</strong> Prompt instructions guide lip and jaw phrasing, but phoneme-perfect synchronization depends on the target video generator. For guaranteed alignment, attach a specialized Alignment Provider in the API Hub.
+              <strong>{tx("Model Capability Notice:")}</strong> Prompt instructions guide lip and jaw phrasing, but phoneme-perfect synchronization depends on the target video generator. For guaranteed alignment, attach a specialized Alignment Provider in the API Hub.
             </span>
           </div>
         </section>
@@ -507,7 +511,7 @@ export function CameraAndSettingsStep({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <label className="block">
-            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Video Duration</span>
+            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Video Duration")}</span>
             <select
               value={String(settings.durationPreset)}
               onChange={(e) => {
@@ -523,13 +527,13 @@ export function CameraAndSettingsStep({
               <option value="10">10s</option>
               <option value="15">15s</option>
               <option value="30">30s</option>
-              <option value="Custom">Custom (seconds)</option>
+              <option value="Custom">{tx("Custom (seconds)")}</option>
             </select>
           </label>
 
           {settings.durationPreset === 'Custom' && (
             <label className="block">
-              <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Custom Duration (sec)</span>
+              <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Custom Duration (sec)")}</span>
               <input
                 type="number"
                 min={2}
@@ -542,7 +546,7 @@ export function CameraAndSettingsStep({
           )}
 
           <label className="block">
-            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Aspect Ratio</span>
+            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Aspect Ratio")}</span>
             <select
               value={settings.aspectRatio}
               onChange={(e) => onUpdateSettings({ ...settings, aspectRatio: e.target.value as AspectRatioOption })}
@@ -553,74 +557,67 @@ export function CameraAndSettingsStep({
               <option value="1:1">1:1 (Square)</option>
               <option value="4:5">4:5 (Social Portrait)</option>
               <option value="3:4">3:4</option>
-              <option value="Custom">Custom</option>
+              <option value="Custom">{tx("Custom")}</option>
             </select>
           </label>
 
           <label className="block">
-            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Visual Style</span>
+            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Visual Style")}</span>
             <select
               value={settings.visualStyle}
               onChange={(e) => onUpdateSettings({ ...settings, visualStyle: e.target.value as VisualStyleOption })}
               className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100"
             >
-              <option value="Cinematic">Cinematic</option>
-              <option value="Music Video">Music Video</option>
-              <option value="Performance">Performance</option>
-              <option value="Documentary">Documentary</option>
-              <option value="Cyberpunk">Cyberpunk</option>
-              <option value="Vintage">Vintage</option>
-              <option value="Dreamlike">Dreamlike</option>
-              <option value="Minimal">Minimal</option>
-              <option value="Custom">Custom</option>
+              <option value="Cinematic">{tx("Cinematic")}</option>
+              <option value="Music Video">{tx("Music Video")}</option>
+              <option value="Performance">{tx("Performance")}</option>
+              <option value="Documentary">{tx("Documentary")}</option>
+              <option value="Cyberpunk">{tx("Cyberpunk")}</option>
+              <option value="Vintage">{tx("Vintage")}</option>
+              <option value="Dreamlike">{tx("Dreamlike")}</option>
+              <option value="Minimal">{tx("Minimal")}</option>
+              <option value="Custom">{tx("Custom")}</option>
             </select>
           </label>
 
           <label className="block">
-            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Lighting Mood</span>
+            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Lighting Mood")}</span>
             <select
               value={settings.lightingMood}
               onChange={(e) => onUpdateSettings({ ...settings, lightingMood: e.target.value as LightingMoodOption })}
               className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100"
             >
-              <option value="Natural">Natural</option>
-              <option value="Low-Key">Low-Key</option>
-              <option value="High-Key">High-Key</option>
-              <option value="Neon">Neon</option>
-              <option value="Backlit">Backlit</option>
-              <option value="Practical Lights">Practical Lights</option>
-              <option value="Custom">Custom</option>
+              <option value="Natural">{tx("Natural")}</option>
+              <option value="Low-Key">{tx("Low-Key")}</option>
+              <option value="High-Key">{tx("High-Key")}</option>
+              <option value="Neon">{tx("Neon")}</option>
+              <option value="Backlit">{tx("Backlit")}</option>
+              <option value="Practical Lights">{tx("Practical Lights")}</option>
+              <option value="Custom">{tx("Custom")}</option>
             </select>
           </label>
 
           <label className="block">
-            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Detail Level</span>
+            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Detail Level")}</span>
             <select
               value={settings.detailLevel}
               onChange={(e) => onUpdateSettings({ ...settings, detailLevel: e.target.value as DetailLevelOption })}
               className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100"
             >
-              <option value="Standard">Standard</option>
-              <option value="High">High</option>
-              <option value="Very High">Very High</option>
+              <option value="Standard">{tx("Standard")}</option>
+              <option value="High">{tx("High")}</option>
+              <option value="Very High">{tx("Very High")}</option>
             </select>
           </label>
 
-          <label className="block">
-            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Prompt Output Language</span>
-            <select
-              value={settings.outputLanguage}
-              onChange={(e) => onUpdateSettings({ ...settings, outputLanguage: e.target.value as OutputLanguageOption })}
-              className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100"
-            >
-              <option value="English">English</option>
-              <option value="Persian">Persian (فارسی)</option>
-              <option value="Custom">Custom</option>
-            </select>
-          </label>
+          <div className="block">
+<span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx('Prompt Output Language')}</span>
+<div className="mt-1 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-black/40 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-zinc-200">English</div>
+<p className="mt-1 text-[11px] text-slate-500 dark:text-zinc-400">{tx('Prompt language is fixed to English. The interface language does not change generated prompts.')}</p>
+</div>
 
           <label className="block">
-            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Target Video Model</span>
+            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Target Video Model")}</span>
             <select
               value={settings.targetVideoModelId}
               onChange={(e) => {
@@ -644,7 +641,7 @@ export function CameraAndSettingsStep({
           </label>
 
           <label className="block">
-            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Max Prompt Chars</span>
+            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Max Prompt Chars")}</span>
             <input
               type="number"
               min={300}
@@ -678,26 +675,26 @@ export function CameraAndSettingsStep({
           </label>
 
           <label className="block">
-            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Extra Negative Constraints</span>
+            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Extra Negative Constraints")}</span>
             <input
               type="text"
               value={settings.negativeConstraints}
               onChange={(e) => onUpdateSettings({ ...settings, negativeConstraints: e.target.value })}
-              placeholder="Comma-separated exclusions (e.g., lens flare, crowds)"
+              placeholder={tx("Comma-separated exclusions (e.g., lens flare, crowds)")}
               className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100"
             />
           </label>
 
           <label className="block">
-            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Color Palette Mode</span>
+            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Color Palette Mode")}</span>
             <div className="mt-1 flex items-center gap-2">
               <select
                 value={settings.colorPaletteMode}
                 onChange={(e) => onUpdateSettings({ ...settings, colorPaletteMode: e.target.value as 'Auto' | 'Custom' })}
                 className="rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-2.5 py-2 text-xs text-slate-900 dark:text-zinc-100"
               >
-                <option value="Auto">Auto</option>
-                <option value="Custom">Custom Swatches</option>
+                <option value="Auto">{tx("Auto")}</option>
+                <option value="Custom">{tx("Custom Swatches")}</option>
               </select>
               {settings.colorPaletteMode === 'Custom' && (
                 <div className="flex items-center gap-1.5">

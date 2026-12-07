@@ -25,6 +25,17 @@
     scroll-behavior: smooth;
   }
 
+  html[lang="fa"] body {
+    font-family: Tahoma, "Segoe UI", var(--font-sans), sans-serif;
+  }
+
+  html[lang="fa"] h1,
+  html[lang="fa"] h2,
+  html[lang="fa"] h3,
+  html[lang="fa"] .font-display {
+    font-family: Tahoma, "Segoe UI", var(--font-display), sans-serif;
+  }
+
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
   }

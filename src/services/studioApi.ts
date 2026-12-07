@@ -223,16 +223,14 @@ export async function generatePromptsWithServer(
 }> {
   const targetDurationSec = getTargetDurationSec(project.settings);
   const referenceMappingText = formatReferenceMappingText(project.assets);
-  const outputLanguage =
-    project.settings.outputLanguage === 'Custom'
-      ? project.settings.customOutputLanguage || 'English'
-      : project.settings.outputLanguage;
+  // Generated prompt text always stays English, independent of interface language.
+  const outputLanguage = 'English';
 
   const projectSummary = {
     name: project.name,
     description: project.description,
     musicGenreStyle: project.musicGenreStyle,
-    settings: project.settings,
+    settings: { ...project.settings, outputLanguage: 'English', customOutputLanguage: '' },
     cameraDirection: project.cameraDirection,
     performanceDirection: project.performanceDirection,
     analysisSummary: {

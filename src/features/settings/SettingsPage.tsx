@@ -13,6 +13,8 @@ import type {
 } from '../../types/studio';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 
+import { useUiLanguage, translateUiText } from '../../lib/i18n';
+
 interface SettingsPageProps {
   settings: AppSettings;
   onUpdateSettings: (next: AppSettings) => void;
@@ -20,6 +22,8 @@ interface SettingsPageProps {
 }
 
 export function SettingsPage({ settings, onUpdateSettings, onClearLocalData }: SettingsPageProps) {
+  const uiLanguage = useUiLanguage();
+  const tx = (value: string) => translateUiText(uiLanguage, value);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [clearedBanner, setClearedBanner] = useState(false);
 
@@ -48,29 +52,29 @@ export function SettingsPage({ settings, onUpdateSettings, onClearLocalData }: S
           </h2>
 
           <label className="block">
-            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Interface Language</span>
+            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Interface Language")}</span>
             <select
-              aria-label="Interface Language"
+              aria-label={tx("Interface Language")}
               value={settings.uiLanguage}
               onChange={(e) => onUpdateSettings({ ...settings, uiLanguage: e.target.value as UiLanguage })}
               className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100"
             >
-              <option value="en">English (LTR — Default)</option>
+              <option value="en">{tx("English (LTR — Default)")}</option>
               <option value="fa">فارسی / Persian (RTL)</option>
             </select>
           </label>
 
           <label className="block">
-            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Theme</span>
+            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Theme")}</span>
             <select
-              aria-label="Theme Mode"
+              aria-label={tx("Theme Mode")}
               value={settings.theme}
               onChange={(e) => onUpdateSettings({ ...settings, theme: e.target.value as ThemeMode })}
               className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100"
             >
-              <option value="dark">Dark Cinematic Studio (Default)</option>
-              <option value="light">Light Editorial Studio</option>
-              <option value="system">System Preference</option>
+              <option value="dark">{tx("Dark Cinematic Studio (Default)")}</option>
+              <option value="light">{tx("Light Editorial Studio")}</option>
+              <option value="system">{tx("System Preference")}</option>
             </select>
           </label>
 
@@ -79,13 +83,13 @@ export function SettingsPage({ settings, onUpdateSettings, onClearLocalData }: S
               Active Workspace Role Preview
             </span>
             <select
-              aria-label="Workspace Role"
+              aria-label={tx("Workspace Role")}
               value={settings.activeRolePreview}
               onChange={(e) => onUpdateSettings({ ...settings, activeRolePreview: e.target.value as UserRole })}
               className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100"
             >
-              <option value="admin">Admin (Can manage API Hub connections & routing)</option>
-              <option value="user">Standard User (API Hub modifications locked)</option>
+              <option value="admin">{tx("Admin (Can manage API Hub connections & routing)")}</option>
+              <option value="user">{tx("Standard User (API Hub modifications locked)")}</option>
             </select>
             <p className="mt-1 text-[11px] text-slate-500 dark:text-zinc-400">
               Firebase Auth is not provisioned in local mode; role switching previews RBAC visibility rules.
@@ -101,7 +105,7 @@ export function SettingsPage({ settings, onUpdateSettings, onClearLocalData }: S
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block">
-              <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Default Duration</span>
+              <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Default Duration")}</span>
               <select
                 value={String(settings.defaultDurationPreset)}
                 onChange={(e) =>
@@ -120,7 +124,7 @@ export function SettingsPage({ settings, onUpdateSettings, onClearLocalData }: S
             </label>
 
             <label className="block">
-              <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Default Aspect Ratio</span>
+              <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Default Aspect Ratio")}</span>
               <select
                 value={settings.defaultAspectRatio}
                 onChange={(e) =>
@@ -136,7 +140,7 @@ export function SettingsPage({ settings, onUpdateSettings, onClearLocalData }: S
             </label>
 
             <label className="block">
-              <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Default Lip Sync</span>
+              <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Default Lip Sync")}</span>
               <select
                 value={settings.defaultLipSyncPriority}
                 onChange={(e) =>
@@ -144,29 +148,21 @@ export function SettingsPage({ settings, onUpdateSettings, onClearLocalData }: S
                 }
                 className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100"
               >
-                <option value="High">High</option>
-                <option value="Medium">Medium</option>
-                <option value="Off">Off</option>
+                <option value="High">{tx("High")}</option>
+                <option value="Medium">{tx("Medium")}</option>
+                <option value="Off">{tx("Off")}</option>
               </select>
             </label>
 
-            <label className="block">
-              <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Default Output Language</span>
-              <select
-                value={settings.defaultOutputLanguage}
-                onChange={(e) =>
-                  onUpdateSettings({ ...settings, defaultOutputLanguage: e.target.value as OutputLanguageOption })
-                }
-                className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100"
-              >
-                <option value="English">English</option>
-                <option value="Persian">Persian</option>
-              </select>
-            </label>
+            <div className="block">
+<span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx('Prompt Output Language')}</span>
+<div className="mt-1 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-black/40 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-zinc-200">English</div>
+<p className="mt-1 text-[11px] text-slate-500 dark:text-zinc-400">{tx('Prompt language is fixed to English. The interface language does not change generated prompts.')}</p>
+</div>
           </div>
 
           <label className="block">
-            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Default Detail Level</span>
+            <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Default Detail Level")}</span>
             <select
               value={settings.defaultDetailLevel}
               onChange={(e) =>
@@ -174,9 +170,9 @@ export function SettingsPage({ settings, onUpdateSettings, onClearLocalData }: S
               }
               className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100"
             >
-              <option value="Standard">Standard</option>
-              <option value="High">High</option>
-              <option value="Very High">Very High</option>
+              <option value="Standard">{tx("Standard")}</option>
+              <option value="High">{tx("High")}</option>
+              <option value="Very High">{tx("Very High")}</option>
             </select>
           </label>
         </section>
@@ -255,7 +251,7 @@ export function SettingsPage({ settings, onUpdateSettings, onClearLocalData }: S
 
       <ConfirmDialog
         open={confirmClearOpen}
-        title="Clear All Local Browser Studio Data?"
+        title={tx("Clear All Local Browser Studio Data?")}
         description="This deletes all locally stored projects, audio/video blobs, and custom API connection metadata from IndexedDB in this browser."
         confirmLabel="Clear Everything"
         onConfirm={async () => {
