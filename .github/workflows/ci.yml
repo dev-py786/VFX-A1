@@ -38,11 +38,17 @@ jobs:
         with:
           node-version: 22
       - name: Install project and desktop dependencies
-        run: npm install --no-save --no-package-lock --no-audit --no-fund --legacy-peer-deps electron electron-builder tsx
+        run: npm install --no-save --no-package-lock --no-audit --no-fund --legacy-peer-deps electron electron-builder
       - name: Build web application
         run: npm run build
       - name: Package Windows x64 portable executable
         run: npx electron-builder --win portable --x64 --publish never
+      - name: Smoke-test packaged portable application
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem release -Filter *.exe | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $exe) { throw 'Portable EXE was not produced.' }
+          ./scripts/smoke-test-portable.ps1 -ExecutablePath $exe
       - name: Upload Windows portable executable
         uses: actions/upload-artifact@v4
         with:
