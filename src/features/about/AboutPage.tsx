@@ -1,6 +1,9 @@
+import { useUiLanguage, translateUiText } from '../../lib/i18n';
 import { AlertTriangle, CheckCircle2, Film, ShieldCheck } from 'lucide-react';
 
 export function AboutPage() {
+  const uiLanguage = useUiLanguage();
+  const tx = (value: string) => translateUiText(uiLanguage, value);
   return (
     <div className="space-y-6 max-w-4xl">
       <div>
