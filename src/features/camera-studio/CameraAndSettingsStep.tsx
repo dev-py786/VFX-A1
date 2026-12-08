@@ -3,6 +3,7 @@ import { AlertTriangle, Camera, Info, Mic, Sliders } from 'lucide-react';
 import type {
   AspectRatioOption,
   CameraDirectionConfig,
+  CameraSceneConfig,
   CameraMovementId,
   DepthOfFieldStyle,
   DetailLevelOption,
@@ -23,6 +24,7 @@ import type {
 import { CAMERA_MOVEMENT_CATALOG, SHOT_TYPE_CATALOG } from '../../lib/presets';
 import { detectCameraMovementConflicts } from '../../lib/studio-logic';
 import { ShotIllustration } from '../../components/ShotIllustration';
+import { CameraSceneStudio } from './CameraSceneStudio';
 
 import { useUiLanguage, translateUiText } from '../../lib/i18n';
 
@@ -30,6 +32,7 @@ interface CameraAndSettingsStepProps {
   project: Project;
   models: ProviderModel[];
   onUpdateCamera: (camera: CameraDirectionConfig) => void;
+  onUpdateCameraScene: (scene: CameraSceneConfig) => void;
   onUpdatePerformance: (perf: PerformanceDirectionConfig) => void;
   onUpdateSettings: (settings: ProjectSettings) => void;
 }
@@ -38,6 +41,7 @@ export function CameraAndSettingsStep({
   project,
   models,
   onUpdateCamera,
+  onUpdateCameraScene,
   onUpdatePerformance,
   onUpdateSettings,
 }: CameraAndSettingsStepProps) {
@@ -73,6 +77,8 @@ export function CameraAndSettingsStep({
 
   return (
     <div className="space-y-8">
+      <CameraSceneStudio key={project.id} config={project.cameraScene} onChange={onUpdateCameraScene} />
+
       {/* Section 1: Camera Direction Studio */}
       <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] p-5 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-white/10 pb-3">

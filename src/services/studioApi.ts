@@ -232,6 +232,9 @@ export async function generatePromptsWithServer(
     musicGenreStyle: project.musicGenreStyle,
     settings: { ...project.settings, outputLanguage: 'English', customOutputLanguage: '' },
     cameraDirection: project.cameraDirection,
+    cameraScene: project.cameraScene
+      ? { shots: project.cameraScene.shots, activeShotId: project.cameraScene.activeShotId }
+      : null,
     performanceDirection: project.performanceDirection,
     analysisSummary: {
       character: project.analysis.characterFindings.map((f) => `${f.label}: ${f.value}`),
@@ -249,6 +252,7 @@ export async function generatePromptsWithServer(
     body: JSON.stringify({
       projectSummaryJson: JSON.stringify(projectSummary).slice(0, 28000),
       referenceMappingText,
+      sceneReferenceImageDataUrl: project.cameraScene?.previewImageDataUrl,
       targetDurationSec,
       outputLanguage,
       detailMode,

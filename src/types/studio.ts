@@ -134,6 +134,21 @@ export interface CameraDirectionConfig {
   lensFeel: LensFeel;
 }
 
+export interface CameraSceneShotConfig {
+  id: string;
+  name: string;
+  azimuthDeg: number;
+  elevationDeg: number;
+  distanceM: number;
+  focalLengthMm: number;
+}
+
+export interface CameraSceneConfig {
+  shots: CameraSceneShotConfig[];
+  activeShotId: string;
+  previewImageDataUrl?: string;
+}
+
 export type PerformanceMode = 'Auto' | 'Custom' | 'Off';
 
 export interface PerformanceDirectionConfig {
@@ -280,6 +295,7 @@ export interface Project {
   isDemo: boolean;
   assets: Asset[];
   cameraDirection: CameraDirectionConfig;
+  cameraScene?: CameraSceneConfig;
   performanceDirection: PerformanceDirectionConfig;
   settings: ProjectSettings;
   analysis: AnalysisResult;

@@ -622,6 +622,7 @@ export default function App() {
                   project={activeProject}
                   models={models}
                   onUpdateCamera={(cameraDirection) => updateActiveProject({ cameraDirection })}
+                  onUpdateCameraScene={(cameraScene) => updateActiveProject({ cameraScene })}
                   onUpdatePerformance={(performanceDirection) => updateActiveProject({ performanceDirection })}
                   onUpdateSettings={(settings) => updateActiveProject({ settings })}
                 />

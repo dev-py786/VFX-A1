@@ -3,9 +3,9 @@
 
 @layer base {
   :root {
-    --font-display: 'Outfit', 'Vazirmatn', system-ui, sans-serif;
-    --font-sans: 'Plus Jakarta Sans', 'Vazirmatn', system-ui, sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --font-display: 'Rubik', 'Vazirmatn', system-ui, sans-serif;
+    --font-sans: 'Rubik', 'Vazirmatn', system-ui, sans-serif;
+    --font-mono: 'Rubik', 'Vazirmatn', ui-monospace, sans-serif;
 
     --surface-canvas: #f8fafc;
     --surface-panel: #ffffff;
@@ -25,19 +25,12 @@
     scroll-behavior: smooth;
   }
 
+  body, button, input, select, textarea {
+    font-family: var(--font-sans);
+  }
+
   html[dir="rtl"] .text-left { text-align: right; }
   html[dir="rtl"] .text-right { text-align: left; }
-
-  html[lang="fa"] body {
-    font-family: Tahoma, "Segoe UI", var(--font-sans), sans-serif;
-  }
-
-  html[lang="fa"] h1,
-  html[lang="fa"] h2,
-  html[lang="fa"] h3,
-  html[lang="fa"] .font-display {
-    font-family: Tahoma, "Segoe UI", var(--font-display), sans-serif;
-  }
 
   h1, h2, h3, .font-display {
     font-family: var(--font-display);

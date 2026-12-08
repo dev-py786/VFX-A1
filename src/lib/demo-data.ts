@@ -99,6 +99,10 @@ export function createBlankProject(ownerId = 'local-user'): Project {
       depthOfField: 'Shallow',
       lensFeel: 'Portrait / Telephoto',
     },
+    cameraScene: {
+      shots: [{ id: 'camera-front', name: 'Front / 50mm', azimuthDeg: 0, elevationDeg: 8, distanceM: 5.5, focalLengthMm: 50 }],
+      activeShotId: 'camera-front',
+    },
     performanceDirection: {
       mode: 'Auto',
       handMotion: 'Auto',
@@ -284,6 +288,14 @@ export function createDemoProject(ownerId = 'local-user'): Project {
       headroom: 'Standard',
       depthOfField: 'Shallow',
       lensFeel: 'Portrait / Telephoto',
+    },
+    cameraScene: {
+      shots: [
+        { id: 'demo-camera-wide', name: 'Wide / 24mm', azimuthDeg: 0, elevationDeg: 7, distanceM: 8.5, focalLengthMm: 24 },
+        { id: 'demo-camera-profile', name: 'Profile / 85mm', azimuthDeg: 88, elevationDeg: 3, distanceM: 4.7, focalLengthMm: 85 },
+        { id: 'demo-camera-low', name: 'Low angle / 35mm', azimuthDeg: 28, elevationDeg: -8, distanceM: 5.7, focalLengthMm: 35 },
+      ],
+      activeShotId: 'demo-camera-wide',
     },
     performanceDirection: {
       mode: 'Custom',

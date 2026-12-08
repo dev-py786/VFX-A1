@@ -272,6 +272,7 @@ const GenerateRequestSchema = z.object({
   outputLanguage: z.string().max(60).default('English'),
   detailMode: z.enum(['short', 'standard', 'detailed']).default('standard'),
   modelName: z.string().max(80).optional(),
+  sceneReferenceImageDataUrl: z.string().max(1_400_000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/).optional(),
 });
 
 app.post('/api/ai/generate-prompts', rateLimit(12, 60_000), async (req, res) => {

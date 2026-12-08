@@ -353,12 +353,22 @@ export function assembleFinalPrompt(
           .join('\n')
       : 'Single cohesive continuous cinematic performance sequence.';
 
+  const sceneCameraSetups = project.cameraScene?.shots?.length
+    ? project.cameraScene.shots.map((shot, index) =>
+        `Setup ${index + 1} — ${shot.name}: azimuth ${shot.azimuthDeg}°, elevation ${shot.elevationDeg}°, camera-to-subject distance ${shot.distanceM} m, ${shot.focalLengthMm} mm full-frame lens.`,
+      ).join('\n')
+    : 'No saved 3D camera setups; use the selected camera direction controls.';
+  const sceneReferenceNote = project.cameraScene?.previewImageDataUrl
+    ? 'A multi-view 3D camera-scene contact sheet is attached to AI generation. Use it for subject blocking, perspective, camera angle, and framing only; do not copy the neutral placeholder mannequin design.'
+    : 'No 3D camera-scene image has been captured yet.';
+
   const sections: string[] = [
     `REFERENCE MAPPING:\n${refMapping}`,
     `PROJECT BRIEF:\nTitle: ${project.name} · Style: ${style} · Genre: ${project.musicGenreStyle || 'Music Video'} · Duration: ${targetSec}s · Aspect Ratio: ${aspect} · Lighting: ${lighting}`,
     `CHARACTER IDENTITY:\n${charBlock}`,
     `ENVIRONMENT & CONTINUITY:\n${envBlock}`,
     `CAMERA & LENS DIRECTION:\nShot Types: ${shotLabels} · Camera Movement: ${movementLabels} · Framing: ${cam.framing} (${cam.headroom} headroom) · Depth of Field: ${cam.depthOfField} · Lens Feel: ${cam.lensFeel}`,
+    `3D CAMERA SCENE & LENS SETUPS:\n${sceneCameraSetups}\n${sceneReferenceNote}`,
     `PERFORMANCE & LIP SYNC:\n${perfText}\n${lipSync}`,
   ];
 
