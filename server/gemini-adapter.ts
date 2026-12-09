@@ -255,6 +255,9 @@ ${input.referenceMappingText}
 3D CAMERA SCENE REFERENCE:
 If a multi-view 3D camera contact sheet is attached, inspect every tile as a visual blocking and cinematography guide: subject placement, azimuth, camera elevation, camera-to-subject distance, perspective, focal length, and framing. It contains a neutral placeholder mannequin only. NEVER reuse or describe that mannequin as the artist; preserve identity, face, hair, wardrobe, and accessories exclusively from the real @imageN character references. Treat every saved camera setup in PROJECT CONTEXT as a distinct shot option and respect its focal length in millimeters and camera distance.
 
+PRO CAMERA ANIMATION TIMELINE:
+When PROJECT CONTEXT contains proCamera.enabled = true, use proCamera.durationSec and proCamera.fps as the exact animation clip timing. Honor every keyframe at its exact timestamp and displayed 1-based frame number (stored frame index is zero-based), including azimuth, elevation, camera-to-subject distance, and focal length. Animate continuously between keyframes using the preceding keyframe's interpolationToNext mode (ease-in-out, linear, or hold). Preserve this motion plan in finalPrompt and every variation prompt. These are points along one continuous camera animation path, not separate cuts. Ignore proCamera values only when the timeline is disabled or absent.
+
 STRICT TIMELINE & QUALITY RULES:
 1. Total duration of all shots MUST equal ${input.targetDurationSec} seconds, starting at 0s and ending at ${input.targetDurationSec}s with contiguous non-overlapping startSec/endSec.
 2. Output language for creative descriptions: ${input.outputLanguage}. Detail depth: ${input.detailMode}.

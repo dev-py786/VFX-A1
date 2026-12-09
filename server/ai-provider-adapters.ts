@@ -194,6 +194,7 @@ const PROMPT_MOVEMENT_RULES = '3D CAMERA SCENE:\n' +
   '- Use only real @imageN, @audioN and @videoN references in the supplied Reference Mapping.\n' +
   '- Use valid shotType IDs and movement IDs already supported by this project.\n' +
   '- Preserve the difference between physical camera movement, lens zoom and stabilization.\n' +
+  '- If PROJECT CONTEXT contains an enabled proCamera timeline, preserve its exact clip duration, FPS, every keyframe timestamp and 1-based frame number, azimuth, elevation, camera distance, focal length, and interpolation mode in finalPrompt and every variation prompt. Describe keyframes as one continuous animated camera path, not separate shot cuts. Do not invent a timeline when Pro Camera is disabled or absent.\n' +
   '- Provide exactly 4 distinct variations: Dynamic, Minimal, Emotional, Performance-Focused.\n' +
   '- Never promise phoneme-perfect lip sync. For High priority, specify mouth visibility, lip/jaw motion and identity preservation precisely.';
 
