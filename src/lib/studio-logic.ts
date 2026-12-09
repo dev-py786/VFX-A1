@@ -147,7 +147,7 @@ export function getMovementLabel(id: string): string {
 export function getTargetDurationSec(settings: ProjectSettings): number {
   if (settings.durationPreset === 'Custom') {
     const raw = Number(settings.customDurationSec);
-    if (!Number.isFinite(raw) || raw < 2) return 5;
+    if (!Number.isFinite(raw) || raw < 1) return 1;
     return Math.min(180, Math.round(raw * 10) / 10);
   }
   return settings.durationPreset;

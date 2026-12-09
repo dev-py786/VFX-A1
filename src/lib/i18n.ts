@@ -399,6 +399,32 @@ const FA_UI_TEXT: Record<string, string> = {
   "frames": "فریم",
   "seconds": "ثانیه",
   "At least two keyframes are required to describe a camera move.": "برای تعریف حرکت دوربین حداقل دو کی‌فریم لازم است.",
+
+  "API Keys": "کلیدهای API",
+  "Enter, replace or remove provider keys here. Secret values are never sent back to the browser.": "کلید سرویس‌ها را از همین‌جا وارد، جایگزین یا حذف کنید. مقدار کلیدها دوباره به مرورگر فرستاده نمی‌شود.",
+  "Server-side storage": "ذخیره‌سازی سمت سرور",
+  "Configured": "تنظیم‌شده",
+  "Not configured": "تنظیم‌نشده",
+  "Replace saved API key": "جایگزینی کلید ذخیره‌شده",
+  "API key": "کلید API",
+  "Key already saved — enter a new one to replace": "کلید ذخیره شده؛ برای جایگزینی، کلید جدید را وارد کنید",
+  "Hide API key": "مخفی کردن کلید API",
+  "Show API key": "نمایش کلید API",
+  "Saving...": "در حال ذخیره...",
+  "Replace key": "جایگزینی کلید",
+  "Save key": "ذخیره کلید",
+  "Delete key": "حذف کلید",
+  "This key is supplied by the server environment. It cannot be removed here; a saved key will override it.": "این کلید از متغیرهای محیطی سرور می‌آید و از این بخش حذف نمی‌شود؛ کلید ذخیره‌شده در برنامه بر آن اولویت دارد.",
+  "Encrypted local vault": "مخزن محلی رمزگذاری‌شده",
+  "For this local desktop build, keys are encrypted on the server and stored in your Windows user profile. Anyone with access to your Windows account and app data may still access local secrets.": "در نسخه دسکتاپ محلی، کلیدها در سمت سرور رمزگذاری و در پوشه کاربری ویندوز ذخیره می‌شوند. هر فردی که به حساب ویندوز و داده‌های برنامه دسترسی داشته باشد همچنان ممکن است به کلیدها دسترسی پیدا کند.",
+  "Delete saved API key?": "کلید API ذخیره‌شده حذف شود؟",
+  "The saved key will be removed. An environment-provided key, if present, will remain active.": "کلید ذخیره‌شده حذف می‌شود. در صورت وجود کلید محیطی سرور، آن کلید همچنان فعال می‌ماند.",
+  "Enter an API key first.": "ابتدا یک کلید API وارد کنید.",
+  "API key saved securely on this device.": "کلید API به‌صورت امن در این دستگاه ذخیره شد.",
+  "Saved API key deleted.": "کلید API ذخیره‌شده حذف شد.",
+  "Edit Provider Connection": "ویرایش اتصال سرویس",
+  "Save Changes": "ذخیره تغییرات",
+
 };
 
 export function translateUiText(language: UiLanguage, value: string): string {

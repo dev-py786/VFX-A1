@@ -1,5 +1,6 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import { z } from 'zod';
+import { getStoredSecret } from './secret-vault.ts';
 
 const ALLOWED_GEMINI_MODELS = new Set(['gemini-4-hydrogen', 'gemini-3.1-flash-lite']);
 
@@ -11,13 +12,14 @@ function getSafeModelName(requested?: string): string {
 }
 
 export function isGeminiConfigured(): boolean {
-  return Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim().length > 0);
+  const apiKey = getStoredSecret('gemini') || process.env.GEMINI_API_KEY;
+  return Boolean(apiKey && apiKey.trim().length > 0);
 }
 
 function createGeminiClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = getStoredSecret('gemini') || process.env.GEMINI_API_KEY;
   if (!apiKey || !apiKey.trim()) {
-    throw new Error('GEMINI_API_KEY is not configured in server Secrets.');
+    throw new Error('Gemini API key is not configured. Add it in API Hub or the server environment.');
   }
   return new GoogleGenAI({
     apiKey,

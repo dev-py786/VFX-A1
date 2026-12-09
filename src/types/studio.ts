@@ -185,8 +185,8 @@ export interface PerformanceDirectionConfig {
 
 export type LipSyncPriority = 'High' | 'Medium' | 'Off';
 
-export type VideoDurationPreset = 5 | 10 | 15 | 30 | 'Custom';
-export type AspectRatioOption = '9:16' | '16:9' | '1:1' | '4:5' | '3:4' | 'Custom';
+export type VideoDurationPreset = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 45 | 'Custom';
+export type AspectRatioOption = '9:16' | '16:9' | '1:1' | '4:5' | '3:4' | '4:3' | 'Custom';
 export type VisualStyleOption =
   | 'Cinematic'
   | 'Documentary'

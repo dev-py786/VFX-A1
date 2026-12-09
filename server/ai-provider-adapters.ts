@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { getStoredSecret } from './secret-vault.ts';
 import {
   AnalysisResponseSchema,
   GeneratedPromptBundleSchema,
@@ -16,17 +17,23 @@ const PROVIDERS: Record<NativeAiProvider, { name: string; envKey: string; defaul
   anthropic: { name: 'Anthropic', envKey: 'ANTHROPIC_API_KEY', defaultModel: 'claude-sonnet-5-5' },
 };
 
+function resolveProviderKey(provider: NativeAiProvider): string | undefined {
+  const managed = getStoredSecret(provider);
+  const environment = process.env[PROVIDERS[provider].envKey];
+  const value = managed || environment;
+  return value?.trim() || undefined;
+}
+
 export function isProviderConfigured(provider: NativeAiProvider): boolean {
-  const key = process.env[PROVIDERS[provider].envKey];
-  return Boolean(key && key.trim());
+  return Boolean(resolveProviderKey(provider));
 }
 export function getProviderAvailability(): Record<NativeAiProvider, boolean> {
   return { gemini: isProviderConfigured('gemini'), openai: isProviderConfigured('openai'), anthropic: isProviderConfigured('anthropic') };
 }
-function getProviderKey(provider: Exclude<NativeAiProvider, 'gemini'>): string {
-  const key = process.env[PROVIDERS[provider].envKey];
-  if (!key || !key.trim()) throw new Error(PROVIDERS[provider].envKey + ' is not configured in the server environment.');
-  return key.trim();
+function getProviderKey(provider: NativeAiProvider): string {
+  const key = resolveProviderKey(provider);
+  if (!key) throw new Error(PROVIDERS[provider].envKey + ' is not configured. Add it in API Hub or the server environment.');
+  return key;
 }
 function responseError(provider: string, status: number): Error {
   if (status === 401 || status === 403) return new Error(provider + ' rejected the API key or its permissions (HTTP ' + status + ').');
@@ -34,19 +41,25 @@ function responseError(provider: string, status: number): Error {
   return new Error(provider + ' API request failed with HTTP ' + status + '.');
 }
 
-export async function testNativeProviderConnection(provider: Exclude<NativeAiProvider, 'gemini'>, timeoutMs = 8000) {
+export async function testNativeProviderConnection(provider: NativeAiProvider, timeoutMs = 8000) {
   const apiKey = getProviderKey(provider);
   const started = Date.now();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const headers: Record<string, string> = { Accept: 'application/json' };
-    if (provider === 'openai') headers.Authorization = 'Bearer ' + apiKey;
-    else {
+    let url = '';
+    if (provider === 'gemini') {
+      headers['x-goog-api-key'] = apiKey;
+      url = 'https://generativelanguage.googleapis.com/v1beta/models';
+    } else if (provider === 'openai') {
+      headers.Authorization = 'Bearer ' + apiKey;
+      url = 'https://api.openai.com/v1/models';
+    } else {
       headers['x-api-key'] = apiKey;
       headers['anthropic-version'] = '2023-06-01';
+      url = 'https://api.anthropic.com/v1/models';
     }
-    const url = provider === 'openai' ? 'https://api.openai.com/v1/models' : 'https://api.anthropic.com/v1/models';
     const response = await fetch(url, { method: 'GET', headers, signal: controller.signal });
     const latencyMs = Date.now() - started;
     if (!response.ok) throw responseError(PROVIDERS[provider].name, response.status);

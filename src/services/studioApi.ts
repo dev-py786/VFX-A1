@@ -290,3 +290,35 @@ export async function generatePromptsWithServer(
     variations: data.bundle.variations,
   };
 }
+
+export interface ProviderSecretStatus {
+  configured: boolean;
+  managed: boolean;
+  environmentConfigured: boolean;
+  source: 'application-vault' | 'environment' | 'missing';
+}
+export type ProviderSecretStatuses = Record<'gemini' | 'openai' | 'anthropic', ProviderSecretStatus>;
+
+export async function fetchProviderSecretStatuses(signal?: AbortSignal): Promise<ProviderSecretStatuses> {
+  const response = await fetch('/api/hub/secrets/status', { signal, cache: 'no-store' });
+  const data = await response.json() as { providers?: ProviderSecretStatuses; message?: string };
+  if (!response.ok || !data.providers) throw new Error(data.message ?? 'Failed to load API credential status.');
+  return data.providers;
+}
+
+export async function saveProviderApiKey(provider: 'gemini' | 'openai' | 'anthropic', apiKey: string): Promise<void> {
+  const response = await fetch('/api/hub/secrets/' + provider, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    cache: 'no-store',
+    body: JSON.stringify({ apiKey }),
+  });
+  const data = await response.json() as { ok?: boolean; message?: string };
+  if (!response.ok || !data.ok) throw new Error(data.message ?? 'Could not save API key.');
+}
+
+export async function deleteProviderApiKey(provider: 'gemini' | 'openai' | 'anthropic'): Promise<void> {
+  const response = await fetch('/api/hub/secrets/' + provider, { method: 'DELETE', cache: 'no-store' });
+  const data = await response.json() as { ok?: boolean; message?: string };
+  if (!response.ok || !data.ok) throw new Error(data.message ?? 'Could not delete API key.');
+}

@@ -5,6 +5,7 @@ import {
   FileJson,
   Lock,
   Plus,
+  Pencil,
   RefreshCw,
   Server,
   ShieldCheck,
@@ -24,6 +25,7 @@ import type {
 import { fetchHubStatus, testHubConnection } from '../../services/studioApi';
 import { parseOpenApiSpecSafe } from '../../lib/studio-logic';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { ApiCredentialsPanel } from './ApiCredentialsPanel';
 
 import { useUiLanguage, translateUiText } from '../../lib/i18n';
 
@@ -56,6 +58,7 @@ export function ApiHubPage({
   const [testingId, setTestingId] = useState<string | null>(null);
   const [testBanner, setTestBanner] = useState<{ ok: boolean; text: string } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<ApiConnectionMetadata | null>(null);
+  const [editingConnection, setEditingConnection] = useState<ApiConnectionMetadata | null>(null);
   const [modelDrafts, setModelDrafts] = useState<Record<string, string>>({});
 
   // Add Connection Wizard state
@@ -150,28 +153,50 @@ export function ApiHubPage({
       return;
     }
 
-    const conn: ApiConnectionMetadata = {
-      id: `conn-${Date.now().toString(36)}`,
-      name: newName.trim(),
-      description: newDesc.trim() || 'Custom REST adapter connection.',
-      category: newCategory,
-      providerKey: 'custom-rest',
-      protocol: newProtocol,
-      protocolEnabled: true,
-      baseUrl: newBaseUrl.trim(),
-      apiVersion: newApiVersion.trim() || 'v1',
-      modelName: newModelName.trim() || 'default',
-      authMethod: newAuthMethod,
-      secretEnvVarName: '',
-      timeoutMs: newTimeoutMs,
-      retryCount: newRetryCount,
-      rateLimitRpm: newRateLimitRpm,
-      status: 'Unconfigured',
-      endpoints: importedEndpoints,
-      isBuiltIn: false,
-    };
-
-    onUpdateConnections([...connections, conn]);
+    if (editingConnection) {
+      const updated: ApiConnectionMetadata = {
+        ...editingConnection,
+        name: newName.trim(),
+        description: newDesc.trim() || 'Custom REST adapter connection.',
+        category: newCategory,
+        protocol: newProtocol,
+        protocolEnabled: true,
+        baseUrl: newBaseUrl.trim(),
+        apiVersion: newApiVersion.trim() || 'v1',
+        modelName: newModelName.trim() || 'default',
+        authMethod: newAuthMethod,
+        secretEnvVarName: newSecretVar.trim(),
+        timeoutMs: newTimeoutMs,
+        retryCount: newRetryCount,
+        rateLimitRpm: newRateLimitRpm,
+        endpoints: importedEndpoints,
+        status: 'Unconfigured',
+      };
+      onUpdateConnections(connections.map((item) => item.id === editingConnection.id ? updated : item));
+    } else {
+      const conn: ApiConnectionMetadata = {
+        id: 'conn-' + Date.now().toString(36),
+        name: newName.trim(),
+        description: newDesc.trim() || 'Custom REST adapter connection.',
+        category: newCategory,
+        providerKey: 'custom-rest',
+        protocol: newProtocol,
+        protocolEnabled: true,
+        baseUrl: newBaseUrl.trim(),
+        apiVersion: newApiVersion.trim() || 'v1',
+        modelName: newModelName.trim() || 'default',
+        authMethod: newAuthMethod,
+        secretEnvVarName: newSecretVar.trim(),
+        timeoutMs: newTimeoutMs,
+        retryCount: newRetryCount,
+        rateLimitRpm: newRateLimitRpm,
+        status: 'Unconfigured',
+        endpoints: importedEndpoints,
+        isBuiltIn: false,
+      };
+      onUpdateConnections([...connections, conn]);
+    }
+    setEditingConnection(null);
     setNewName('');
     setNewDesc('');
     setNewBaseUrl('');
@@ -211,9 +236,11 @@ export function ApiHubPage({
 
       <section className="rounded-xl border border-violet-500/25 bg-violet-500/5 p-4 text-xs text-slate-700 dark:text-zinc-300">
         <p className="font-semibold text-slate-900 dark:text-white">{tx("Native AI provider setup")}</p>
-        <p className="mt-1">{tx("Add GEMINI_API_KEY, OPENAI_API_KEY and/or ANTHROPIC_API_KEY to server environment variables or Google AI Studio Secrets. Never paste API keys into this browser interface.")}</p>
+        <p className="mt-1">{tx("You can enter, replace and delete Gemini, OpenAI and Anthropic API keys directly in the API Keys panel below. Keys are encrypted by the local server and are not stored in browser storage.")}</p>
         <p className="mt-1 text-slate-500 dark:text-zinc-400">{tx("OpenAI uses the Responses API and Anthropic uses the Messages API. These adapters pass text and images; raw music audio is currently sent only through Gemini.")}</p>
       </section>
+
+      <ApiCredentialsPanel role={role} onStatusChange={refreshHubStatus} />
 
       {!isAdmin && (
         <div role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 flex items-center gap-2.5 text-xs text-amber-800 dark:text-amber-200">
@@ -266,7 +293,7 @@ export function ApiHubPage({
           <button
             key={t.id}
             type="button"
-            onClick={() => setTab(t.id)}
+            onClick={() => { if (t.id === 'wizard') setEditingConnection(null); setTab(t.id); }}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
               tab === t.id
                 ? 'bg-white dark:bg-violet-600 text-slate-900 dark:text-white shadow-xs'
@@ -391,14 +418,41 @@ export function ApiHubPage({
                       {testingId === conn.id ? 'Testing...' : 'Test Connection'}
                     </button>
                     {!conn.isBuiltIn && isAdmin && (
-                      <button
-                        type="button"
-                        aria-label={`Delete ${conn.name}`}
-                        onClick={() => setPendingDelete(conn)}
-                        className="p-1.5 rounded-lg border border-red-500/20 text-red-500 hover:bg-red-500/10"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          aria-label="Edit connection"
+                          onClick={() => {
+                            setEditingConnection(conn);
+                            setNewName(conn.name);
+                            setNewDesc(conn.description);
+                            setNewCategory(conn.category);
+                            setNewProtocol(conn.protocol);
+                            setNewBaseUrl(conn.baseUrl);
+                            setNewApiVersion(conn.apiVersion);
+                            setNewModelName(conn.modelName);
+                            setNewAuthMethod(conn.authMethod);
+                            setNewSecretVar(conn.secretEnvVarName);
+                            setNewTimeoutMs(conn.timeoutMs);
+                            setNewRetryCount(conn.retryCount);
+                            setNewRateLimitRpm(conn.rateLimitRpm);
+                            setImportedEndpoints(conn.endpoints);
+                            setWizardError(null);
+                            setTab('wizard');
+                          }}
+                          className="p-1.5 rounded-lg border border-slate-200 dark:border-white/10 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Delete connection"
+                          onClick={() => setPendingDelete(conn)}
+                          className="p-1.5 rounded-lg border border-red-500/20 text-red-500 hover:bg-red-500/10"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </>
                     )}
                   </div>
                 </div>
@@ -417,7 +471,7 @@ export function ApiHubPage({
           >
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-3">
               <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100">
-                {tx("Add Provider Connection")}
+                {tx(editingConnection ? "Edit Provider Connection" : "Add Provider Connection")}
               </h2>
               <ShieldCheck className="h-4 w-4 text-emerald-500" />
             </div>
@@ -584,7 +638,7 @@ export function ApiHubPage({
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white text-xs font-medium"
             >
               <Plus className="h-4 w-4" />
-              {tx("Save Connection Metadata")}
+              {tx(editingConnection ? "Save Changes" : "Save Connection Metadata")}
             </button>
           </form>
 
@@ -776,6 +830,7 @@ export function ApiHubPage({
         onConfirm={() => {
           if (pendingDelete) {
             onUpdateConnections(connections.filter((c) => c.id !== pendingDelete.id));
+            if (editingConnection?.id === pendingDelete.id) setEditingConnection(null);
             setPendingDelete(null);
           }
         }}

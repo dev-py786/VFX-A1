@@ -13,6 +13,7 @@ import {
   testNativeProviderConnection,
 } from './server/ai-provider-adapters.ts';
 import { safeOutboundFetch, validateOutboundUrl } from './server/ssrf.ts';
+import { deleteStoredSecret, hasStoredSecret, setStoredSecret } from './server/secret-vault.ts';
 
 interface ServerRequestLog {
   id: string;
@@ -87,8 +88,7 @@ app.get('/api/health', (_req, res) => {
 
 // API Hub runtime status & sanitized request logs
 app.get('/api/hub/status', (_req, res) => {
-  // Only expose boolean availability for the three supported built-in provider secrets.
-  // Arbitrary environment-variable enumeration is intentionally unsupported.
+  // Only expose boolean availability for known provider secrets, never their values.
   res.setHeader('Cache-Control', 'no-store');
   res.json({
     secretAvailability: {
@@ -98,6 +98,78 @@ app.get('/api/hub/status', (_req, res) => {
     },
     logs: requestLogs,
   });
+});
+
+const NativeProviderSchema = z.enum(['gemini', 'openai', 'anthropic']);
+const NATIVE_PROVIDER_ENV_KEYS = {
+  gemini: 'GEMINI_API_KEY',
+  openai: 'OPENAI_API_KEY',
+  anthropic: 'ANTHROPIC_API_KEY',
+} as const;
+
+// This server is intentionally loopback-only. Do not expose credential management
+// on a public interface without adding real user authentication and CSRF protection.
+function requireLoopback(req: express.Request, res: express.Response): boolean {
+  const remote = req.socket.remoteAddress || '';
+  const allowed = remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1';
+  if (!allowed) res.status(403).json({ ok: false, message: 'Credential management is only available from this device.' });
+  return allowed;
+}
+
+app.get('/api/hub/secrets/status', (req, res) => {
+  if (!requireLoopback(req, res)) return;
+  res.setHeader('Cache-Control', 'no-store');
+  const providers = Object.fromEntries(
+    (['gemini', 'openai', 'anthropic'] as const).map((provider) => {
+      const environmentConfigured = Boolean(process.env[NATIVE_PROVIDER_ENV_KEYS[provider]]?.trim());
+      const managed = hasStoredSecret(provider);
+      return [provider, {
+        configured: managed || environmentConfigured,
+        managed,
+        environmentConfigured,
+        source: managed ? 'application-vault' : environmentConfigured ? 'environment' : 'missing',
+      }];
+    }),
+  );
+  res.json({ providers });
+});
+
+const SaveSecretSchema = z.object({
+  apiKey: z.string().trim().min(1).max(4096),
+});
+
+app.put('/api/hub/secrets/:providerKey', rateLimit(12, 60_000), (req, res) => {
+  if (!requireLoopback(req, res)) return;
+  const providerResult = NativeProviderSchema.safeParse(req.params.providerKey);
+  const secretResult = SaveSecretSchema.safeParse(req.body);
+  if (!providerResult.success || !secretResult.success) {
+    res.status(400).json({ ok: false, message: 'Invalid provider or API key.' });
+    return;
+  }
+  try {
+    setStoredSecret(providerResult.data, secretResult.data.apiKey);
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ ok: true, configured: true, managed: true });
+  } catch (error) {
+    res.status(500).json({ ok: false, message: error instanceof Error ? error.message : 'Could not save API key.' });
+  }
+});
+
+app.delete('/api/hub/secrets/:providerKey', rateLimit(12, 60_000), (req, res) => {
+  if (!requireLoopback(req, res)) return;
+  const providerResult = NativeProviderSchema.safeParse(req.params.providerKey);
+  if (!providerResult.success) {
+    res.status(400).json({ ok: false, message: 'Invalid provider.' });
+    return;
+  }
+  try {
+    deleteStoredSecret(providerResult.data);
+    const environmentConfigured = Boolean(process.env[NATIVE_PROVIDER_ENV_KEYS[providerResult.data]]?.trim());
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ ok: true, configured: environmentConfigured, managed: false, environmentConfigured });
+  } catch (error) {
+    res.status(500).json({ ok: false, message: error instanceof Error ? error.message : 'Could not delete API key.' });
+  }
 });
 
 const TestConnectionSchema = z.object({
@@ -130,7 +202,7 @@ app.post('/api/hub/test-connection', rateLimit(20, 60_000), async (req, res) => 
     return;
   }
 
-  if (providerKey === 'openai' || providerKey === 'anthropic') {
+  if (providerKey === 'gemini' || providerKey === 'openai' || providerKey === 'anthropic') {
     try {
       const result = await testNativeProviderConnection(providerKey, timeoutMs);
       const log = pushLog({
@@ -158,27 +230,6 @@ app.post('/api/hub/test-connection', rateLimit(20, 60_000), async (req, res) => 
         message,
       });
     }
-    return;
-  }
-
-  if (providerKey === 'gemini') {
-    const configured = isProviderConfigured('gemini');
-    const log = pushLog({
-      providerName: connectionName,
-      taskType: 'connection_test',
-      durationMs: Date.now() - started,
-      status: configured ? 'succeeded' : 'failed',
-      message: configured
-        ? 'GEMINI_API_KEY detected in server environment.'
-        : 'GEMINI_API_KEY is missing in Google AI Studio Secrets.',
-    });
-    res.status(configured ? 200 : 503).json({
-      ok: configured,
-      eventId: log.eventId,
-      latencyMs: log.durationMs,
-      secretConfigured: configured,
-      message: log.message,
-    });
     return;
   }
 

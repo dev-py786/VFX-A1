@@ -24,6 +24,7 @@ async function createWindow() {
   process.env.PORT = process.env.PORT || '3000';
   // Keep the working directory outside app.asar; packaged assets are resolved via VFX_APP_ROOT.
   process.env.VFX_APP_ROOT = app.getAppPath();
+  process.env.VFX_DATA_DIR = path.join(app.getPath('userData'), 'secure-data');
 
   // Load the TypeScript Express server inside Electron's Node runtime.
   const { register } = await import('tsx/esm/api');

@@ -534,10 +534,9 @@ export function CameraAndSettingsStep({
               }}
               className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100"
             >
-              <option value="5">5s</option>
-              <option value="10">10s</option>
-              <option value="15">15s</option>
-              <option value="30">30s</option>
+              {Array.from({ length: 30 }, (_, index) => index + 1).concat(45).map((seconds) => (
+                <option key={seconds} value={seconds}>{seconds}s</option>
+              ))}
               <option value="Custom">{tx("Custom (seconds)")}</option>
             </select>
           </label>
@@ -547,7 +546,7 @@ export function CameraAndSettingsStep({
               <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Custom Duration (sec)")}</span>
               <input
                 type="number"
-                min={2}
+                min={1}
                 max={180}
                 value={settings.customDurationSec}
                 onChange={(e) => onUpdateSettings({ ...settings, customDurationSec: Number(e.target.value) || 15 })}
@@ -568,6 +567,7 @@ export function CameraAndSettingsStep({
               <option value="1:1">1:1 (Square)</option>
               <option value="4:5">4:5 (Social Portrait)</option>
               <option value="3:4">3:4</option>
+              <option value="4:3">4:3</option>
               <option value="Custom">{tx("Custom")}</option>
             </select>
           </label>
