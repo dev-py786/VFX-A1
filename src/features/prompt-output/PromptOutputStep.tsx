@@ -279,7 +279,7 @@ export function PromptOutputStep({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-medium transition-colors whitespace-nowrap shrink-0"
             >
               <Sparkles className="h-4 w-4" />
-              {tx("Generate with AI Provider AI")}
+              {tx("Generate with")} {providerName}
             </button>
           )}
 
@@ -530,7 +530,7 @@ export function PromptOutputStep({
                     activePromptDraft: { ...draft, finalPrompt: e.target.value },
                   })
                 }
-                placeholder={tx("Click 'Assemble Local Prompt' or 'Generate with AI Provider AI' to build your Reference-Mapped prompt.")}
+                placeholder={tx("Click 'Assemble Local Prompt' or 'Generate with AI Provider' to build your Reference-Mapped prompt.")}
                 className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/40 p-4 text-xs leading-relaxed font-mono-tabular text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-violet-500"
               />
             </div>
@@ -580,7 +580,7 @@ export function PromptOutputStep({
             <div className="space-y-4">
               {draft.variations.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/15 p-8 text-center text-xs text-slate-500 dark:text-zinc-400">
-                  No variations generated yet. Click <strong>{tx("Assemble Local Prompt")}</strong> or <strong>{tx("Generate with AI Provider AI")}</strong> {tx("to create Dynamic, Minimal, Emotional, and Performance-Focused approaches.")}
+                  No variations generated yet. Click <strong>{tx("Assemble Local Prompt")}</strong> or <strong>{tx("Generate with AI Provider")}</strong> {tx("to create Dynamic, Minimal, Emotional, and Performance-Focused approaches.")}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

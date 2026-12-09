@@ -370,6 +370,13 @@ const FA_UI_TEXT: Record<string, string> = {
   "All saved camera views are combined into one image and sent to Gemini with their exact settings.": "تمام نماهای ذخیره‌شده در یک تصویر ترکیب می‌شوند و همراه تنظیمات دقیقشان برای Gemini ارسال می‌شوند.",
   "Maximum 8 camera views per scene.": "حداکثر ۸ نمای دوربین برای هر صحنه قابل ذخیره است.",
   "m": "متر",
+  "Native AI provider setup": "تنظیم ارائه‌دهندگان هوش مصنوعی",
+  "Add GEMINI_API_KEY, OPENAI_API_KEY and/or ANTHROPIC_API_KEY to server environment variables or Google AI Studio Secrets. Never paste API keys into this browser interface.": "کلیدهای GEMINI_API_KEY و OPENAI_API_KEY و/یا ANTHROPIC_API_KEY را در متغیرهای محیطی سرور یا بخش Secrets در Google AI Studio ثبت کنید. کلیدها را در این رابط مرورگر وارد نکنید.",
+  "OpenAI uses the Responses API and Anthropic uses the Messages API. These adapters pass text and images; raw music audio is currently sent only through Gemini.": "OpenAI از Responses API و Anthropic از Messages API استفاده می‌کند. این دو اتصال متن و تصویر را می‌فرستند؛ ارسال فایل صوتی خام فعلاً فقط از طریق Gemini انجام می‌شود.",
+  "Model ID": "شناسه مدل",
+  "Selected provider secret not configured": "کلید ارائه‌دهنده انتخاب‌شده پیکربندی نشده است",
+  "Generate with": "تولید با",
+  "Generate with AI Provider": "تولید با ارائه‌دهنده هوش مصنوعی",
 };
 
 export function translateUiText(language: UiLanguage, value: string): string {
