@@ -377,6 +377,7 @@ const FA_UI_TEXT: Record<string, string> = {
   "Selected provider secret not configured": "کلید ارائه‌دهنده انتخاب‌شده پیکربندی نشده است",
   "Generate with": "تولید با",
   "Generate with AI Provider": "تولید با ارائه‌دهنده هوش مصنوعی",
+  "AI Providers": "ارائه‌دهندگان هوش مصنوعی",
 };
 
 export function translateUiText(language: UiLanguage, value: string): string {
