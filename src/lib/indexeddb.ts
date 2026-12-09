@@ -194,7 +194,25 @@ export async function loadApiConnections(): Promise<ApiConnectionMetadata[]> {
         const stored = req.result as ApiConnectionMetadata[] | undefined;
         resolve(
           stored && stored.length > 0
-            ? stored.map((connection) => ({ ...connection, authMethod: 'None' as const, secretEnvVarName: '', secretConfiguredOnServer: false }))
+            ? [
+                ...DEFAULT_CONNECTIONS.map((defaults) => {
+                  const existing = stored.find((connection) => connection.id === defaults.id);
+                  return {
+                    ...defaults,
+                    ...(existing ?? {}),
+                    // Provider credentials always come from server Secrets, never IndexedDB.
+                    providerKey: defaults.providerKey,
+                    authMethod: defaults.authMethod,
+                    secretEnvVarName: defaults.secretEnvVarName,
+                    baseUrl: defaults.baseUrl,
+                    endpoints: defaults.endpoints,
+                    secretConfiguredOnServer: false,
+                    isBuiltIn: true,
+                  };
+                }),
+                ...stored.filter((connection) => !DEFAULT_CONNECTIONS.some((defaults) => defaults.id === connection.id))
+                  .map((connection) => ({ ...connection, authMethod: 'None' as const, secretEnvVarName: '', secretConfiguredOnServer: false })),
+              ]
             : DEFAULT_CONNECTIONS,
         );
       };

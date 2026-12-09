@@ -18,6 +18,7 @@ import type {
   Project,
   ProviderModel,
   TaskRoutingRule,
+  NativeAiProvider,
   Template,
 } from './types/studio';
 import {
@@ -68,7 +69,9 @@ export default function App() {
   const [connections, setConnections] = useState<ApiConnectionMetadata[]>(DEFAULT_CONNECTIONS);
   const [models, setModels] = useState<ProviderModel[]>(DEFAULT_PROVIDER_MODELS);
   const [routing, setRouting] = useState<TaskRoutingRule[]>(DEFAULT_TASK_ROUTING);
-  const [geminiConfigured, setGeminiConfigured] = useState(false);
+  const [providerAvailability, setProviderAvailability] = useState<Record<NativeAiProvider, boolean>>({
+    gemini: false, openai: false, anthropic: false,
+  });
 
   const t = useMemo(() => getTranslations(appSettings.uiLanguage), [appSettings.uiLanguage]);
   const tx = (value: string) => translateUiText(appSettings.uiLanguage, value);
@@ -106,9 +109,11 @@ export default function App() {
 
       try {
         const health = await fetchServerHealth();
-        if (mounted) setGeminiConfigured(health.geminiConfigured);
+        if (mounted) setProviderAvailability(health.providerAvailability ?? {
+          gemini: health.geminiConfigured, openai: false, anthropic: false,
+        });
       } catch {
-        if (mounted) setGeminiConfigured(false);
+        if (mounted) setProviderAvailability({ gemini: false, openai: false, anthropic: false });
       }
     })();
 
@@ -294,6 +299,19 @@ export default function App() {
   ];
 
   const currentStepIdx = studioSteps.findIndex((s) => s.id === studioStep);
+
+  const getRoutedConnection = (taskType: TaskRoutingRule['taskType']) => {
+    const rule = routing.find((item) => item.taskType === taskType);
+    const connection = connections.find((item) => item.id === rule?.primaryConnectionId);
+    if (connection && ['gemini', 'openai', 'anthropic'].includes(connection.providerKey)) return connection;
+    return connections.find((item) => item.providerKey === 'gemini') ?? DEFAULT_CONNECTIONS[0];
+  };
+  const analysisConnection = getRoutedConnection('image_analysis');
+  const promptConnection = getRoutedConnection('prompt_generation');
+  const analysisProviderKey = analysisConnection.providerKey as NativeAiProvider;
+  const promptProviderKey = promptConnection.providerKey as NativeAiProvider;
+  const analysisProviderConfigured = providerAvailability[analysisProviderKey];
+  const promptProviderConfigured = providerAvailability[promptProviderKey];
 
   const pageTitleMap: Record<MainPage, string> = {
     studio: activeProject.name || t.navNewProject,
@@ -604,7 +622,10 @@ export default function App() {
               {studioStep === 'analysis' && (
                 <AnalysisWorkspaceStep
                   project={activeProject}
-                  geminiConfigured={geminiConfigured}
+                  providerKey={analysisProviderKey}
+                  providerName={analysisConnection.name}
+                  modelName={analysisConnection.modelName}
+                  providerConfigured={analysisProviderConfigured}
                   onUpdateAnalysis={(analysis) => updateActiveProject({ analysis })}
                 />
               )}
@@ -626,7 +647,10 @@ export default function App() {
                 <PromptOutputStep
                   project={activeProject}
                   models={models}
-                  geminiConfigured={geminiConfigured}
+                  providerKey={promptProviderKey}
+                  providerName={promptConnection.name}
+                  modelName={promptConnection.modelName}
+                  providerConfigured={promptProviderConfigured}
                   onUpdateProject={updateActiveProject}
                 />
               )}

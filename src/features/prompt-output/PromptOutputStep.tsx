@@ -35,7 +35,10 @@ import { useUiLanguage, translateUiText } from '../../lib/i18n';
 interface PromptOutputStepProps {
   project: Project;
   models: ProviderModel[];
-  geminiConfigured: boolean;
+  providerKey: 'gemini' | 'openai' | 'anthropic';
+  providerName: string;
+  modelName: string;
+  providerConfigured: boolean;
   onUpdateProject: (patch: Partial<Project>) => void;
 }
 
@@ -44,7 +47,10 @@ type OutputTab = 'final' | 'shots' | 'negative' | 'variations';
 export function PromptOutputStep({
   project,
   models,
-  geminiConfigured,
+  providerKey,
+  providerName,
+  modelName,
+  providerConfigured,
   onUpdateProject,
 }: PromptOutputStepProps) {
   const uiLanguage = useUiLanguage();
@@ -161,14 +167,14 @@ export function PromptOutputStep({
     });
   };
 
-  const handleGenerateWithGemini = async () => {
+  const handleGenerateWithProvider = async () => {
     setErrorMsg(null);
     const controller = new AbortController();
     abortRef.current = controller;
     setGenerating(true);
 
     try {
-      const res = await generatePromptsWithServer(project, draft.detailMode, 'gemini-4-hydrogen', controller.signal);
+      const res = await generatePromptsWithServer(project, draft.detailMode, providerKey, modelName, controller.signal);
       onUpdateProject({
         shots: res.shots,
         status: 'Ready',
@@ -268,12 +274,12 @@ export function PromptOutputStep({
           ) : (
             <button
               type="button"
-              disabled={!geminiConfigured}
-              onClick={handleGenerateWithGemini}
+              disabled={!providerConfigured}
+              onClick={handleGenerateWithProvider}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-medium transition-colors whitespace-nowrap shrink-0"
             >
               <Sparkles className="h-4 w-4" />
-              {tx("Generate with Gemini AI")}
+              {tx("Generate with AI Provider AI")}
             </button>
           )}
 
@@ -329,7 +335,7 @@ export function PromptOutputStep({
           <span>{errorMsg}</span>
           <button
             type="button"
-            onClick={handleGenerateWithGemini}
+            onClick={handleGenerateWithProvider}
             className="inline-flex items-center gap-1 px-3 py-1 rounded-md bg-red-600 text-white font-medium whitespace-nowrap shrink-0"
           >
             <RefreshCw className="h-3.5 w-3.5" />
@@ -524,7 +530,7 @@ export function PromptOutputStep({
                     activePromptDraft: { ...draft, finalPrompt: e.target.value },
                   })
                 }
-                placeholder={tx("Click 'Assemble Local Prompt' or 'Generate with Gemini AI' to build your Reference-Mapped prompt.")}
+                placeholder={tx("Click 'Assemble Local Prompt' or 'Generate with AI Provider AI' to build your Reference-Mapped prompt.")}
                 className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/40 p-4 text-xs leading-relaxed font-mono-tabular text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-violet-500"
               />
             </div>
@@ -574,7 +580,7 @@ export function PromptOutputStep({
             <div className="space-y-4">
               {draft.variations.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/15 p-8 text-center text-xs text-slate-500 dark:text-zinc-400">
-                  No variations generated yet. Click <strong>{tx("Assemble Local Prompt")}</strong> or <strong>{tx("Generate with Gemini AI")}</strong> {tx("to create Dynamic, Minimal, Emotional, and Performance-Focused approaches.")}
+                  No variations generated yet. Click <strong>{tx("Assemble Local Prompt")}</strong> or <strong>{tx("Generate with AI Provider AI")}</strong> {tx("to create Dynamic, Minimal, Emotional, and Performance-Focused approaches.")}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

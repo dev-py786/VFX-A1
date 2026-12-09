@@ -51,7 +51,7 @@ const FindingSchema = z.object({
   editable: z.boolean().default(true),
 });
 
-const AnalysisResponseSchema = z.object({
+export const AnalysisResponseSchema = z.object({
   warnings: z.array(z.string()),
   characterFindings: z.array(FindingSchema),
   environmentFindings: z.array(FindingSchema),
@@ -217,7 +217,7 @@ const GeneratedShotSchema = z.object({
   transition: z.enum(['Hard Cut', 'Beat Cut', 'Match Cut', 'Cross Dissolve', 'Whip Pan', 'Flash Cut']),
 });
 
-const GeneratedPromptBundleSchema = z.object({
+export const GeneratedPromptBundleSchema = z.object({
   finalPrompt: z.string().min(20),
   negativePrompt: z.string().min(10),
   shots: z.array(GeneratedShotSchema).min(1),

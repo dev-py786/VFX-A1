@@ -56,6 +56,7 @@ export function ApiHubPage({
   const [testingId, setTestingId] = useState<string | null>(null);
   const [testBanner, setTestBanner] = useState<{ ok: boolean; text: string } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<ApiConnectionMetadata | null>(null);
+  const [modelDrafts, setModelDrafts] = useState<Record<string, string>>({});
 
   // Add Connection Wizard state
   const [newName, setNewName] = useState('');
@@ -182,7 +183,7 @@ export function ApiHubPage({
   };
 
   const healthyCount = connections.filter(
-    (c) => c.status === 'Healthy' || (c.providerKey === 'gemini' && secretAvailability.GEMINI_API_KEY),
+    (c) => c.status === 'Healthy' || Boolean(c.secretEnvVarName && secretAvailability[c.secretEnvVarName]),
   ).length;
   const errorCount = connections.filter((c) => c.status === 'Error').length;
 
@@ -207,6 +208,12 @@ export function ApiHubPage({
           {tx("Refresh Status")}
         </button>
       </div>
+
+      <section className="rounded-xl border border-violet-500/25 bg-violet-500/5 p-4 text-xs text-slate-700 dark:text-zinc-300">
+        <p className="font-semibold text-slate-900 dark:text-white">{tx("Native AI provider setup")}</p>
+        <p className="mt-1">{tx("Add GEMINI_API_KEY, OPENAI_API_KEY and/or ANTHROPIC_API_KEY to server environment variables or Google AI Studio Secrets. Never paste API keys into this browser interface.")}</p>
+        <p className="mt-1 text-slate-500 dark:text-zinc-400">{tx("OpenAI uses the Responses API and Anthropic uses the Messages API. These adapters pass text and images; raw music audio is currently sent only through Gemini.")}</p>
+      </section>
 
       {!isAdmin && (
         <div role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 flex items-center gap-2.5 text-xs text-amber-800 dark:text-amber-200">
@@ -295,7 +302,7 @@ export function ApiHubPage({
             const effectiveStatus =
               conn.status !== 'Unconfigured'
                 ? conn.status
-                : conn.providerKey === 'gemini' && secretOk
+                : ['gemini', 'openai', 'anthropic'].includes(conn.providerKey) && secretOk
                   ? 'Healthy'
                   : 'Unconfigured';
 
@@ -328,6 +335,29 @@ export function ApiHubPage({
                       <span>{conn.protocol}</span>
                       <span aria-hidden="true">·</span>
                       <span>Model: {conn.modelName}</span>
+                      {conn.isBuiltIn && ['gemini', 'openai', 'anthropic'].includes(conn.providerKey) && isAdmin && (
+                        <label className="inline-flex items-center gap-1">
+                          <span>{tx("Model ID")}</span>
+                          <input
+                            value={modelDrafts[conn.id] ?? conn.modelName}
+                            onChange={(event) => setModelDrafts((current) => ({ ...current, [conn.id]: event.target.value }))}
+                            className="w-44 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-800 dark:border-white/10 dark:bg-black/30 dark:text-zinc-100"
+                            aria-label={tx("Model ID")}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const modelName = (modelDrafts[conn.id] ?? conn.modelName).trim();
+                              if (!modelName) return;
+                              onUpdateConnections(connections.map((item) => item.id === conn.id ? { ...item, modelName, status: 'Unconfigured' } : item));
+                              setModelDrafts((current) => ({ ...current, [conn.id]: modelName }));
+                            }}
+                            className="rounded bg-violet-600 px-2 py-1 text-[10px] font-medium text-white hover:bg-violet-700"
+                          >
+                            {tx("Save")}
+                          </button>
+                        </label>
+                      )}
                       {conn.secretEnvVarName && (
                         <>
                           <span aria-hidden="true">·</span>

@@ -1,6 +1,7 @@
 export type UiLanguage = 'en' | 'fa';
 export type ThemeMode = 'dark' | 'light' | 'system';
 export type UserRole = 'admin' | 'user';
+export type NativeAiProvider = 'gemini' | 'openai' | 'anthropic';
 
 export interface UserProfile {
   id: string;

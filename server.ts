@@ -4,12 +4,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import { z } from 'zod';
+import { MediaPartInputSchema } from './server/gemini-adapter.ts';
 import {
-  isGeminiConfigured,
-  MediaPartInputSchema,
-  runGeminiPromptAndShotGeneration,
-  runGeminiReferenceAnalysis,
-} from './server/gemini-adapter.ts';
+  getProviderAvailability,
+  isProviderConfigured,
+  runProviderPromptAndShotGeneration,
+  runProviderReferenceAnalysis,
+  testNativeProviderConnection,
+} from './server/ai-provider-adapters.ts';
 import { safeOutboundFetch, validateOutboundUrl } from './server/ssrf.ts';
 
 interface ServerRequestLog {
@@ -77,18 +79,23 @@ rateLimitCleanup.unref();
 app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
-    geminiConfigured: isGeminiConfigured(),
+    geminiConfigured: isProviderConfigured('gemini'),
+    providerAvailability: getProviderAvailability(),
     timestamp: new Date().toISOString(),
   });
 });
 
 // API Hub runtime status & sanitized request logs
 app.get('/api/hub/status', (_req, res) => {
-  // Only expose the availability of the single built-in provider secret.
+  // Only expose boolean availability for the three supported built-in provider secrets.
   // Arbitrary environment-variable enumeration is intentionally unsupported.
   res.setHeader('Cache-Control', 'no-store');
   res.json({
-    secretAvailability: { GEMINI_API_KEY: isGeminiConfigured() },
+    secretAvailability: {
+      GEMINI_API_KEY: isProviderConfigured('gemini'),
+      OPENAI_API_KEY: isProviderConfigured('openai'),
+      ANTHROPIC_API_KEY: isProviderConfigured('anthropic'),
+    },
     logs: requestLogs,
   });
 });
@@ -123,8 +130,39 @@ app.post('/api/hub/test-connection', rateLimit(20, 60_000), async (req, res) => 
     return;
   }
 
+  if (providerKey === 'openai' || providerKey === 'anthropic') {
+    try {
+      const result = await testNativeProviderConnection(providerKey, timeoutMs);
+      const log = pushLog({
+        providerName: connectionName,
+        taskType: 'connection_test',
+        durationMs: result.latencyMs,
+        status: 'succeeded',
+        message: result.message,
+      });
+      res.json({ ...result, eventId: log.eventId });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Provider connection test failed.';
+      const log = pushLog({
+        providerName: connectionName,
+        taskType: 'connection_test',
+        durationMs: Date.now() - started,
+        status: 'failed',
+        message,
+      });
+      res.status(503).json({
+        ok: false,
+        eventId: log.eventId,
+        latencyMs: Date.now() - started,
+        secretConfigured: isProviderConfigured(providerKey),
+        message,
+      });
+    }
+    return;
+  }
+
   if (providerKey === 'gemini') {
-    const configured = isGeminiConfigured();
+    const configured = isProviderConfigured('gemini');
     const log = pushLog({
       providerName: connectionName,
       taskType: 'connection_test',
@@ -212,36 +250,38 @@ const AnalyzeRequestSchema = z.object({
   outputLanguage: z.string().max(60).default('English'),
   modelName: z.string().max(80).optional(),
   assets: z.array(MediaPartInputSchema).max(16),
+  providerKey: z.enum(['gemini', 'openai', 'anthropic']).default('gemini'),
 });
 
 app.post('/api/ai/analyze', rateLimit(8, 60_000), async (req, res) => {
   const started = Date.now();
-  if (!isGeminiConfigured()) {
-    const log = pushLog({
-      providerName: 'Gemini Server-Side Adapter',
-      taskType: 'reference_analysis',
-      durationMs: Date.now() - started,
-      status: 'failed',
-      message: 'GEMINI_API_KEY is not configured in Settings > Secrets.',
-    });
-    res.status(503).json({
-      ok: false,
-      eventId: log.eventId,
-      message: 'Gemini API key is not configured in Google AI Studio Secrets. Please add GEMINI_API_KEY to run live AI analysis.',
-    });
-    return;
-  }
-
   const parsed = AnalyzeRequestSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ ok: false, message: 'Invalid analysis request payload.' });
     return;
   }
+  const providerKey = parsed.data.providerKey;
+  if (!isProviderConfigured(providerKey)) {
+    const envKey = { gemini: 'GEMINI_API_KEY', openai: 'OPENAI_API_KEY', anthropic: 'ANTHROPIC_API_KEY' }[providerKey];
+    const log = pushLog({
+      providerName: providerKey,
+      taskType: 'reference_analysis',
+      durationMs: Date.now() - started,
+      status: 'failed',
+      message: envKey + ' is not configured in the server environment.',
+    });
+    res.status(503).json({
+      ok: false,
+      eventId: log.eventId,
+      message: 'The selected ' + providerKey + ' provider is not configured. Add ' + envKey + ' to server Secrets, then retry.',
+    });
+    return;
+  }
 
   try {
-    const out = await runGeminiReferenceAnalysis(parsed.data);
+    const out = await runProviderReferenceAnalysis(providerKey, parsed.data);
     const log = pushLog({
-      providerName: `Gemini (${out.modelUsed})`,
+      providerName: providerKey + ' (' + out.modelUsed + ')',
       taskType: 'reference_analysis',
       durationMs: Date.now() - started,
       status: 'succeeded',
@@ -249,9 +289,9 @@ app.post('/api/ai/analyze', rateLimit(8, 60_000), async (req, res) => {
     });
     res.json({ ok: true, eventId: log.eventId, modelUsed: out.modelUsed, analysis: out.result });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : 'Gemini analysis failed.';
+    const msg = err instanceof Error ? err.message : 'Provider analysis failed.';
     const log = pushLog({
-      providerName: 'Gemini Server-Side Adapter',
+      providerName: providerKey + ' Server-Side Adapter',
       taskType: 'reference_analysis',
       durationMs: Date.now() - started,
       status: 'failed',
@@ -272,37 +312,39 @@ const GenerateRequestSchema = z.object({
   outputLanguage: z.string().max(60).default('English'),
   detailMode: z.enum(['short', 'standard', 'detailed']).default('standard'),
   modelName: z.string().max(80).optional(),
+  providerKey: z.enum(['gemini', 'openai', 'anthropic']).default('gemini'),
   sceneReferenceImageDataUrl: z.string().max(1_400_000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/).optional(),
 });
 
 app.post('/api/ai/generate-prompts', rateLimit(12, 60_000), async (req, res) => {
   const started = Date.now();
-  if (!isGeminiConfigured()) {
-    const log = pushLog({
-      providerName: 'Gemini Server-Side Adapter',
-      taskType: 'prompt_generation',
-      durationMs: Date.now() - started,
-      status: 'failed',
-      message: 'GEMINI_API_KEY is not configured in Settings > Secrets.',
-    });
-    res.status(503).json({
-      ok: false,
-      eventId: log.eventId,
-      message: 'Gemini API key is not configured in Google AI Studio Secrets. Please add GEMINI_API_KEY to run AI generation.',
-    });
-    return;
-  }
-
   const parsed = GenerateRequestSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ ok: false, message: 'Invalid prompt generation request payload.' });
     return;
   }
+  const providerKey = parsed.data.providerKey;
+  if (!isProviderConfigured(providerKey)) {
+    const envKey = { gemini: 'GEMINI_API_KEY', openai: 'OPENAI_API_KEY', anthropic: 'ANTHROPIC_API_KEY' }[providerKey];
+    const log = pushLog({
+      providerName: providerKey,
+      taskType: 'prompt_generation',
+      durationMs: Date.now() - started,
+      status: 'failed',
+      message: envKey + ' is not configured in the server environment.',
+    });
+    res.status(503).json({
+      ok: false,
+      eventId: log.eventId,
+      message: 'The selected ' + providerKey + ' provider is not configured. Add ' + envKey + ' to server Secrets, then retry.',
+    });
+    return;
+  }
 
   try {
-    const out = await runGeminiPromptAndShotGeneration(parsed.data);
+    const out = await runProviderPromptAndShotGeneration(providerKey, parsed.data);
     const log = pushLog({
-      providerName: `Gemini (${out.modelUsed})`,
+      providerName: providerKey + ' (' + out.modelUsed + ')',
       taskType: 'prompt_generation',
       durationMs: Date.now() - started,
       status: 'succeeded',
@@ -310,9 +352,9 @@ app.post('/api/ai/generate-prompts', rateLimit(12, 60_000), async (req, res) => 
     });
     res.json({ ok: true, eventId: log.eventId, modelUsed: out.modelUsed, bundle: out.bundle });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : 'Gemini prompt generation failed.';
+    const msg = err instanceof Error ? err.message : 'Provider prompt generation failed.';
     const log = pushLog({
-      providerName: 'Gemini Server-Side Adapter',
+      providerName: providerKey + ' Server-Side Adapter',
       taskType: 'prompt_generation',
       durationMs: Date.now() - started,
       status: 'failed',

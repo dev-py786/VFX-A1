@@ -18,6 +18,7 @@ import { getMediaBlob } from '../lib/indexeddb';
 export interface ServerHealthStatus {
   ok: boolean;
   geminiConfigured: boolean;
+  providerAvailability?: { gemini: boolean; openai: boolean; anthropic: boolean };
   timestamp: string;
 }
 
@@ -151,6 +152,7 @@ async function assetToMediaPart(asset: Asset) {
 
 export async function analyzeProjectWithServer(
   project: Project,
+  providerKey: 'gemini' | 'openai' | 'anthropic',
   modelName?: string,
   signal?: AbortSignal,
 ): Promise<{ modelUsed: string; analysis: AnalysisResult }> {
@@ -163,6 +165,7 @@ export async function analyzeProjectWithServer(
         ? project.settings.customOutputLanguage || 'English'
         : project.settings.outputLanguage,
     modelName,
+    providerKey,
     assets: parts,
   });
   if (new Blob([requestBody]).size > 38 * 1024 * 1024) {
@@ -198,8 +201,8 @@ export async function analyzeProjectWithServer(
     analysis: {
       status: 'succeeded',
       analyzedAt: new Date().toISOString(),
-      providerUsed: 'Gemini Server-Side Adapter',
-      modelUsed: data.modelUsed ?? 'gemini-4-hydrogen',
+      providerUsed: providerKey.toUpperCase() + ' Server-Side Adapter',
+      modelUsed: data.modelUsed ?? modelName ?? providerKey,
       warnings: data.analysis.warnings,
       characterFindings: data.analysis.characterFindings,
       environmentFindings: data.analysis.environmentFindings,
@@ -212,6 +215,7 @@ export async function analyzeProjectWithServer(
 export async function generatePromptsWithServer(
   project: Project,
   detailMode: PromptDetailMode,
+  providerKey: 'gemini' | 'openai' | 'anthropic',
   modelName?: string,
   signal?: AbortSignal,
 ): Promise<{
@@ -256,6 +260,7 @@ export async function generatePromptsWithServer(
       targetDurationSec,
       outputLanguage,
       detailMode,
+      providerKey,
       modelName,
     }),
   });
