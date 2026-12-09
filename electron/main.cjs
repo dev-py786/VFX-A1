@@ -1,6 +1,8 @@
 const { app, BrowserWindow, dialog } = require('electron');
 const path = require('node:path');
 
+app.setName('VFX');
+
 let mainWindow;
 
 async function waitForServer(url, timeoutMs = 30000) {
@@ -39,6 +41,7 @@ async function createWindow() {
 
   mainWindow = new BrowserWindow({
     title: 'VFX',
+    icon: path.join(app.getAppPath(), 'build', 'icon.ico'),
     width: 1440,
     height: 920,
     minWidth: 1024,

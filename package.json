@@ -54,7 +54,8 @@
       "server/**/*",
       "electron/**/*",
       "node_modules/**/*",
-      "package.json"
+      "package.json",
+      "build/**/*"
     ],
     "asar": true,
     "win": {
@@ -66,7 +67,8 @@
           ]
         }
       ],
-      "artifactName": "${productName}-${version}-Windows-${arch}-Portable.${ext}"
+      "artifactName": "${productName}-${version}-Windows-${arch}-Portable.${ext}",
+      "icon": "build/icon.ico"
     }
   }
 }
