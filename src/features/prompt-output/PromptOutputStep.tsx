@@ -223,6 +223,7 @@ export function PromptOutputStep({
       projectName: project.name,
       exportedAt: new Date().toISOString(),
       referenceMapping: formatReferenceMappingText(project.assets),
+      proCamera: project.proCamera ?? null,
       finalPrompt: draft.finalPrompt,
       negativePrompt: draft.negativePrompt,
       shots: project.shots,

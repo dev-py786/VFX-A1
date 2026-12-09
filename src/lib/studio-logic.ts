@@ -473,7 +473,7 @@ export function assembleFinalPrompt(
     `PROJECT BRIEF:\nTitle: ${project.name} · Style: ${style} · Genre: ${project.musicGenreStyle || 'Music Video'} · Duration: ${targetSec}s · Aspect Ratio: ${aspect} · Lighting: ${lighting}`,
     `CHARACTER IDENTITY:\n${charBlock}`,
     `ENVIRONMENT & CONTINUITY:\n${envBlock}`,
-    `CAMERA & LENS DIRECTION:\nShot Types: ${shotLabels} · Camera Movement: ${movementLabels} · Framing: ${cam.framing} (${cam.headroom} headroom) · Depth of Field: ${cam.depthOfField} · Lens Feel: ${cam.lensFeel}${proCameraTimeline ? '\\n\\n' + proCameraTimeline : ''}`,
+    `CAMERA & LENS DIRECTION:\nShot Types: ${shotLabels} · Camera Movement: ${movementLabels} · Framing: ${cam.framing} (${cam.headroom} headroom) · Depth of Field: ${cam.depthOfField} · Lens Feel: ${cam.lensFeel}${proCameraTimeline ? '\n\n' + proCameraTimeline : ''}`,
     `3D CAMERA SCENE & LENS SETUPS:\n${sceneCameraSetups}\n${sceneReferenceNote}`,
     `PERFORMANCE & LIP SYNC:\n${perfText}\n${lipSync}`,
   ];

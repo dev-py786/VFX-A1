@@ -219,7 +219,7 @@ export function ProCameraTimeline({ value, onChange }: ProCameraTimelineProps) {
                   className={'absolute top-1/2 z-20 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 shadow-sm transition-transform hover:scale-125 ' + (active
                     ? 'border-white bg-violet-600 ring-2 ring-violet-500/40'
                     : 'border-violet-400 bg-white dark:bg-violet-950')}
-                  style={{ left: 'calc(8px + (100% - 16px) * ' + (position / 100) + ')' }}
+                  style={{ left: position + '%' }}
                 />
               );
             })}
@@ -261,7 +261,7 @@ export function ProCameraTimeline({ value, onChange }: ProCameraTimelineProps) {
               {tx('Remove keyframe')}
             </button>
             <span className="self-center text-[10px] text-slate-400">
-              {config.keyframes.length} {tx('Camera keyframe').toLowerCase()}s
+              {config.keyframes.length} {language === 'fa' ? tx('Camera keyframe') : 'Camera keyframes'}
             </span>
           </div>
         </div>
