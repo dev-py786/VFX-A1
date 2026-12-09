@@ -489,7 +489,7 @@ export default function App() {
                     <span>{activeProject.shots.length} shot(s)</span>
                     <span aria-hidden="true">·</span>
                     <span>
-                      Gemini Server: {geminiConfigured ? 'Ready' : 'Secret not set'}
+                      AI Providers: {Object.values(providerAvailability).filter(Boolean).length}/3 configured
                     </span>
                   </div>
                 </div>
