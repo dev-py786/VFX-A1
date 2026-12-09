@@ -5,6 +5,8 @@ import type {
   CameraMovementId,
   Project,
   ProjectSettings,
+  ProCameraConfig,
+  ProCameraKeyframe,
   PromptDetailMode,
   ProviderModel,
   Shot,
@@ -149,6 +151,109 @@ export function getTargetDurationSec(settings: ProjectSettings): number {
     return Math.min(180, Math.round(raw * 10) / 10);
   }
   return settings.durationPreset;
+}
+
+
+export function createDefaultProCameraConfig(): ProCameraConfig {
+  return {
+    enabled: false,
+    durationSec: 4,
+    fps: 24,
+    keyframes: [
+      {
+        id: 'pro-camera-start',
+        frame: 0,
+        azimuthDeg: 0,
+        elevationDeg: 8,
+        distanceM: 5.5,
+        focalLengthMm: 50,
+        interpolationToNext: 'ease-in-out',
+      },
+      {
+        id: 'pro-camera-end',
+        frame: 95,
+        azimuthDeg: 28,
+        elevationDeg: 12,
+        distanceM: 4.8,
+        focalLengthMm: 50,
+        interpolationToNext: 'linear',
+      },
+    ],
+  };
+}
+
+export function normalizeProCameraConfig(config?: ProCameraConfig): ProCameraConfig {
+  const fallback = createDefaultProCameraConfig();
+  const durationSec = Math.min(15, Math.max(1, Math.round(Number(config?.durationSec) || 4)));
+  const fps = config?.fps === 30 || config?.fps === 60 ? config.fps : 24;
+  const maxFrame = durationSec * fps - 1;
+  const sourceFrames = Array.isArray(config?.keyframes) && config.keyframes.length > 0
+    ? config.keyframes
+    : fallback.keyframes;
+  const sorted = sourceFrames
+    .map((keyframe, index) => ({
+      id: keyframe.id || ('pro-camera-key-' + index),
+      frame: Math.min(maxFrame, Math.max(0, Math.round(Number(keyframe.frame) || 0))),
+      azimuthDeg: Math.min(180, Math.max(-180, Number(keyframe.azimuthDeg) || 0)),
+      elevationDeg: Math.min(85, Math.max(-85, Number(keyframe.elevationDeg) || 0)),
+      distanceM: Math.min(20, Math.max(0.5, Number(keyframe.distanceM) || 5.5)),
+      focalLengthMm: Math.min(135, Math.max(18, Number(keyframe.focalLengthMm) || 50)),
+      interpolationToNext: keyframe.interpolationToNext === 'linear' || keyframe.interpolationToNext === 'hold'
+        ? keyframe.interpolationToNext
+        : 'ease-in-out' as const,
+    }))
+    .sort((a, b) => a.frame - b.frame);
+
+  const unique: ProCameraKeyframe[] = [];
+  for (const keyframe of sorted) {
+    if (unique.length > 0 && unique[unique.length - 1].frame === keyframe.frame) {
+      unique[unique.length - 1] = keyframe;
+    } else {
+      unique.push(keyframe);
+    }
+  }
+
+  if (unique.length === 0) {
+    return normalizeProCameraConfig(fallback);
+  }
+  if (unique.length === 1) {
+    unique.push({
+      ...unique[0],
+      id: unique[0].id + '-end',
+      frame: maxFrame,
+    });
+  }
+
+  return {
+    enabled: Boolean(config?.enabled),
+    durationSec,
+    fps,
+    keyframes: unique,
+  };
+}
+
+export function formatProCameraTimeline(config?: ProCameraConfig): string {
+  if (!config?.enabled) return '';
+  const normalized = normalizeProCameraConfig(config);
+  const totalFrames = normalized.durationSec * normalized.fps;
+  const keyframeLines = normalized.keyframes.map((keyframe) => {
+    const timeSec = (keyframe.frame / normalized.fps).toFixed(3);
+    const transition = keyframe.interpolationToNext === 'hold'
+      ? 'Hold until the next keyframe'
+      : keyframe.interpolationToNext === 'linear'
+        ? 'Linear interpolation to the next keyframe'
+        : 'Smooth ease-in/ease-out interpolation to the next keyframe';
+    return '• ' + timeSec + 's · frame ' + (keyframe.frame + 1) + '/' + totalFrames
+      + ': azimuth ' + keyframe.azimuthDeg + '°, elevation ' + keyframe.elevationDeg
+      + '°, camera distance ' + keyframe.distanceM + 'm, focal length '
+      + keyframe.focalLengthMm + 'mm. ' + transition + '.';
+  });
+
+  return 'PRO CAMERA ANIMATION TIMELINE:\n'
+    + 'Clip duration: ' + normalized.durationSec + ' seconds at ' + normalized.fps
+    + ' fps (' + totalFrames + ' frames). Frame numbers below are 1-based; frame 1 is the first frame.\n'
+    + 'Honor every camera keyframe at its exact timestamp. Animate camera azimuth, elevation, distance, and focal length between keyframes according to each transition mode; do not treat the keyframes as unrelated static shots.\n'
+    + keyframeLines.join('\n');
 }
 
 export function roundTenths(n: number): number {
@@ -327,6 +432,7 @@ export function assembleFinalPrompt(
             return item ? `${item.label}: ${item.description}` : getMovementLabel(id);
           })
           .join(' | ');
+  const proCameraTimeline = formatProCameraTimeline(project.proCamera);
 
   const perf = project.performanceDirection;
   const perfText =
@@ -367,7 +473,7 @@ export function assembleFinalPrompt(
     `PROJECT BRIEF:\nTitle: ${project.name} · Style: ${style} · Genre: ${project.musicGenreStyle || 'Music Video'} · Duration: ${targetSec}s · Aspect Ratio: ${aspect} · Lighting: ${lighting}`,
     `CHARACTER IDENTITY:\n${charBlock}`,
     `ENVIRONMENT & CONTINUITY:\n${envBlock}`,
-    `CAMERA & LENS DIRECTION:\nShot Types: ${shotLabels} · Camera Movement: ${movementLabels} · Framing: ${cam.framing} (${cam.headroom} headroom) · Depth of Field: ${cam.depthOfField} · Lens Feel: ${cam.lensFeel}`,
+    `CAMERA & LENS DIRECTION:\nShot Types: ${shotLabels} · Camera Movement: ${movementLabels} · Framing: ${cam.framing} (${cam.headroom} headroom) · Depth of Field: ${cam.depthOfField} · Lens Feel: ${cam.lensFeel}${proCameraTimeline ? '\\n\\n' + proCameraTimeline : ''}`,
     `3D CAMERA SCENE & LENS SETUPS:\n${sceneCameraSetups}\n${sceneReferenceNote}`,
     `PERFORMANCE & LIP SYNC:\n${perfText}\n${lipSync}`,
   ];

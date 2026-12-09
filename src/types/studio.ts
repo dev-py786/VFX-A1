@@ -150,6 +150,26 @@ export interface CameraSceneConfig {
   previewImageDataUrl?: string;
 }
 
+export type ProCameraInterpolation = 'linear' | 'ease-in-out' | 'hold';
+
+export interface ProCameraKeyframe {
+  id: string;
+  /** Zero-based frame index within the selected clip. */
+  frame: number;
+  azimuthDeg: number;
+  elevationDeg: number;
+  distanceM: number;
+  focalLengthMm: number;
+  interpolationToNext: ProCameraInterpolation;
+}
+
+export interface ProCameraConfig {
+  enabled: boolean;
+  durationSec: number;
+  fps: 24 | 30 | 60;
+  keyframes: ProCameraKeyframe[];
+}
+
 export type PerformanceMode = 'Auto' | 'Custom' | 'Off';
 
 export interface PerformanceDirectionConfig {
@@ -297,6 +317,8 @@ export interface Project {
   assets: Asset[];
   cameraDirection: CameraDirectionConfig;
   cameraScene?: CameraSceneConfig;
+  /** Optional for backwards compatibility with projects created before Pro Camera. */
+  proCamera?: ProCameraConfig;
   performanceDirection: PerformanceDirectionConfig;
   settings: ProjectSettings;
   analysis: AnalysisResult;

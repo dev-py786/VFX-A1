@@ -1,6 +1,6 @@
 import type { Asset, Project, Shot } from '../types/studio';
 import { DEFAULT_PROJECT_SETTINGS } from './presets';
-import { assembleFinalPrompt, buildNegativePrompt, formatReferenceMappingText, normalizeShotsTimeline } from './studio-logic';
+import { assembleFinalPrompt, buildNegativePrompt, createDefaultProCameraConfig, formatReferenceMappingText, normalizeShotsTimeline } from './studio-logic';
 
 /**
  * Generates a lightweight self-contained SVG data URL for Demo Mode visual references
@@ -103,6 +103,7 @@ export function createBlankProject(ownerId = 'local-user'): Project {
       shots: [{ id: 'camera-front', name: 'Front / 50mm', azimuthDeg: 0, elevationDeg: 8, distanceM: 5.5, focalLengthMm: 50 }],
       activeShotId: 'camera-front',
     },
+    proCamera: createDefaultProCameraConfig(),
     performanceDirection: {
       mode: 'Auto',
       handMotion: 'Auto',

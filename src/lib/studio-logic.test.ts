@@ -5,6 +5,7 @@ import {
   detectCameraMovementConflicts,
   exportShotsToCsv,
   formatReferenceMappingText,
+  normalizeProCameraConfig,
   normalizeShotsTimeline,
   parseOpenApiSpecSafe,
   reassignAssetRefTags,
@@ -175,6 +176,65 @@ test('assembleFinalPrompt puts Reference Mapping first and injects inline negati
   assert.equal(prompt.startsWith('REFERENCE MAPPING:'), true);
   assert.match(prompt, /@image1 = Character Identity Reference/);
   assert.match(prompt, /NEGATIVE CONSTRAINTS \(INLINE\):/);
+});
+
+
+test('Pro Camera clamps timeline values and keeps frame-based camera choreography in deterministic prompts', () => {
+  const proCamera = normalizeProCameraConfig({
+    enabled: true,
+    durationSec: 4,
+    fps: 24,
+    keyframes: [
+      { id: 'start', frame: 0, azimuthDeg: -24, elevationDeg: 5, distanceM: 6, focalLengthMm: 35, interpolationToNext: 'ease-in-out' },
+      { id: 'end', frame: 200, azimuthDeg: 42, elevationDeg: 18, distanceM: 3.8, focalLengthMm: 85, interpolationToNext: 'linear' },
+    ],
+  });
+  assert.equal(proCamera.durationSec, 4);
+  assert.equal(proCamera.keyframes[1].frame, 95);
+
+  const project = {
+    id: 'pro-camera-project',
+    ownerId: 'local-user',
+    name: 'Camera Move Test',
+    description: '',
+    musicGenreStyle: 'Cinematic',
+    status: 'Draft' as const,
+    createdAt: '2026-12-09T00:00:00Z',
+    updatedAt: '2026-12-09T00:00:00Z',
+    isDemo: false,
+    assets: [],
+    cameraDirection: {
+      autoDirection: false,
+      selectedShotTypes: ['wide-shot'] as const,
+      selectedMovements: ['dolly-in'] as const,
+      framing: 'Rule of Thirds' as const,
+      headroom: 'Standard' as const,
+      depthOfField: 'Balanced' as const,
+      lensFeel: 'Normal' as const,
+    },
+    proCamera,
+    performanceDirection: {
+      mode: 'Auto' as const,
+      handMotion: 'Auto' as const,
+      headAndGaze: 'Auto' as const,
+      facialIntensity: 'Auto' as const,
+      bodyMovement: 'Auto' as const,
+      cameraInteraction: 'Auto' as const,
+      energyLevel: 5,
+      preventRoboticMotion: true,
+    },
+    settings: { ...DEFAULT_PROJECT_SETTINGS, durationPreset: 10 },
+    analysis: { status: 'idle' as const, warnings: [], characterFindings: [], environmentFindings: [], audioFindings: [], videoFindings: [] },
+    shots: [],
+    promptVersions: [],
+    activePromptDraft: { detailMode: 'standard' as const, referenceMappingText: '', finalPrompt: '', negativePrompt: '', variations: [] },
+  } satisfies Project;
+
+  const prompt = assembleFinalPrompt(project, 'short');
+  assert.match(prompt, /PRO CAMERA ANIMATION TIMELINE/);
+  assert.match(prompt, /4 seconds at 24 fps \(96 frames\)/);
+  assert.match(prompt, /frame 96\/96/);
+  assert.match(prompt, /azimuth 42°/);
 });
 
 test('exportShotsToCsv escapes commas and quotes cleanly', () => {

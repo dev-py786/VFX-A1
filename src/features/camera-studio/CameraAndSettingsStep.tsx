@@ -15,6 +15,7 @@ import type {
   OutputLanguageOption,
   PerformanceDirectionConfig,
   Project,
+  ProCameraConfig,
   ProjectSettings,
   ProviderModel,
   ShotTypeId,
@@ -25,6 +26,7 @@ import { CAMERA_MOVEMENT_CATALOG, SHOT_TYPE_CATALOG } from '../../lib/presets';
 import { detectCameraMovementConflicts } from '../../lib/studio-logic';
 import { ShotIllustration } from '../../components/ShotIllustration';
 import { CameraSceneStudio } from './CameraSceneStudio';
+import { ProCameraTimeline } from './ProCameraTimeline';
 
 import { useUiLanguage, translateUiText } from '../../lib/i18n';
 
@@ -33,6 +35,7 @@ interface CameraAndSettingsStepProps {
   models: ProviderModel[];
   onUpdateCamera: (camera: CameraDirectionConfig) => void;
   onUpdateCameraScene: (scene: CameraSceneConfig) => void;
+  onUpdateProCamera: (config: ProCameraConfig) => void;
   onUpdatePerformance: (perf: PerformanceDirectionConfig) => void;
   onUpdateSettings: (settings: ProjectSettings) => void;
 }
@@ -42,6 +45,7 @@ export function CameraAndSettingsStep({
   models,
   onUpdateCamera,
   onUpdateCameraScene,
+  onUpdateProCamera,
   onUpdatePerformance,
   onUpdateSettings,
 }: CameraAndSettingsStepProps) {
@@ -78,6 +82,7 @@ export function CameraAndSettingsStep({
   return (
     <div className="space-y-8">
       <CameraSceneStudio key={project.id} config={project.cameraScene} onChange={onUpdateCameraScene} />
+      <ProCameraTimeline value={project.proCamera} onChange={onUpdateProCamera} />
 
       {/* Section 1: Camera Direction Studio */}
       <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] p-5 space-y-5">

@@ -239,6 +239,7 @@ export async function generatePromptsWithServer(
     cameraScene: project.cameraScene
       ? { shots: project.cameraScene.shots, activeShotId: project.cameraScene.activeShotId }
       : null,
+    proCamera: project.proCamera ?? null,
     performanceDirection: project.performanceDirection,
     analysisSummary: {
       character: project.analysis.characterFindings.map((f) => `${f.label}: ${f.value}`),
