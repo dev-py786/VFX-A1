@@ -1,5 +1,5 @@
 {
-  "name": "react-example",
+  "name": "vfx",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -43,8 +43,8 @@
   },
   "main": "electron/main.cjs",
   "build": {
-    "appId": "com.faraz.vfxaistudio",
-    "productName": "FARAZ VFX AI Studio",
+    "appId": "com.vfx.studio",
+    "productName": "VFX",
     "directories": {
       "output": "release"
     },

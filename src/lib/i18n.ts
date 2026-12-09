@@ -186,7 +186,7 @@ const FA_UI_TEXT: Record<string, string> = {
   "Framing:": "قاب‌بندی:",
   "Motion:": "حرکت:",
   "Use Template": "استفاده از قالب",
-  "About FARAZ_VFX AI – Cinematic Music Video Prompt Studio": "درباره FARAZ_VFX AI – استودیوی پرامپت موزیک‌ویدئو",
+  "About VFX – Cinematic Studio": "درباره VFX – استودیوی پرامپت موزیک‌ویدئو",
   "What v1 Delivers": "امکانات نسخه اول",
   "Explicit v1 Scope & Boundaries": "محدودیت‌ها و محدوده نسخه اول",
   "Security & Reference Integrity": "امنیت و صحت مراجع",
@@ -417,8 +417,8 @@ export interface Translations {
 }
 
 const EN: Translations = {
-  brandTitle: 'FARAZ_VFX AI',
-  brandSubtitle: 'Music Video Prompt Studio',
+  brandTitle: 'VFX',
+  brandSubtitle: 'Cinematic Studio',
   navNewProject: 'New Project',
   navMyProjects: 'My Projects',
   navTemplates: 'Templates',
@@ -450,8 +450,8 @@ const EN: Translations = {
 };
 
 const FA: Translations = {
-  brandTitle: 'FARAZ_VFX AI',
-  brandSubtitle: 'استودیو پرامپت موزیک‌ویدئو',
+  brandTitle: 'VFX',
+  brandSubtitle: 'استودیوی سینمایی',
   navNewProject: 'پروژه جدید',
   navMyProjects: 'پروژه‌های من',
   navTemplates: 'قالب‌های آماده',

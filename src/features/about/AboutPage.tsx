@@ -8,7 +8,7 @@ export function AboutPage() {
     <div className="space-y-6 max-w-4xl">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900 dark:text-zinc-100">
-          {tx("About FARAZ_VFX AI – Cinematic Music Video Prompt Studio")}
+          {tx("About VFX – Cinematic Studio")}
         </h1>
         <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
           Version 1.0 · Intelligent Music Video Directing, Contiguous Shot Planning & Reference-Mapped Prompt Studio

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Clapperboard,
   FolderKanban,
   HelpCircle,
   LayoutTemplate,
@@ -310,17 +309,10 @@ export default function App() {
     <div className="min-h-screen flex bg-slate-50 text-slate-900 dark:bg-[#090A0F] dark:text-zinc-100">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col border-r border-slate-200 dark:border-white/10 bg-white dark:bg-[#0D0E14] shrink-0">
-        <div className="px-5 py-5 border-b border-slate-200 dark:border-white/10 flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-600 text-white shadow-[0_0_20px_rgba(124,58,237,0.35)]">
-            <Clapperboard className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <div className="text-sm font-bold tracking-tight text-slate-900 dark:text-white truncate font-display">
-              {t.brandTitle}
-            </div>
-            <div className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
-              {t.brandSubtitle}
-            </div>
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-white/10 flex flex-col items-start gap-1">
+          <img src="/vfx-logo.webp" alt="VFX" className="h-[66px] w-[88px] object-contain" />
+          <div className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
+            {t.brandSubtitle}
           </div>
         </div>
 
@@ -369,9 +361,10 @@ export default function App() {
           />
           <aside className="relative z-10 w-64 max-w-[80vw] bg-white dark:bg-[#0D0E14] border-r border-slate-200 dark:border-white/10 flex flex-col">
             <div className="px-4 py-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
-              <span className="text-sm font-bold text-slate-900 dark:text-white font-display">
-                {t.brandTitle}
-              </span>
+              <div className="flex items-center gap-2 min-w-0">
+                <img src="/vfx-logo.webp" alt="VFX" className="h-12 w-16 object-contain shrink-0" />
+                <span className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">{t.brandSubtitle}</span>
+              </div>
               <button
                 type="button"
                 aria-label={tx("Close navigation menu")}

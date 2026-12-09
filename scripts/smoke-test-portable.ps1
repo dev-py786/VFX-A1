@@ -9,7 +9,7 @@ $resolvedExecutable = (Resolve-Path -LiteralPath $ExecutablePath).Path
 $startInfo = [System.Diagnostics.ProcessStartInfo]::new()
 $startInfo.FileName = $resolvedExecutable
 $startInfo.UseShellExecute = $false
-$startInfo.Environment['FARAZ_PORTABLE_SMOKE_TEST'] = '1'
+$startInfo.Environment['VFX_PORTABLE_SMOKE_TEST'] = '1'
 
 $process = [System.Diagnostics.Process]::Start($startInfo)
 if ($null -eq $process) {

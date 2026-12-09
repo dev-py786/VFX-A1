@@ -14,7 +14,7 @@ async function waitForServer(url, timeoutMs = 30000) {
     }
     await new Promise((resolve) => setTimeout(resolve, 300));
   }
-  throw new Error('The local FARAZ VFX server did not become ready in time.');
+  throw new Error('The local VFX server did not become ready in time.');
 }
 
 async function createWindow() {
@@ -32,12 +32,13 @@ async function createWindow() {
 
   // CI launches the packaged executable in smoke-test mode to verify the
   // embedded server starts successfully without opening an interactive window.
-  if (process.env.FARAZ_PORTABLE_SMOKE_TEST === '1') {
+  if (process.env.VFX_PORTABLE_SMOKE_TEST === '1') {
     app.exit(0);
     return;
   }
 
   mainWindow = new BrowserWindow({
+    title: 'VFX',
     width: 1440,
     height: 920,
     minWidth: 1024,
@@ -58,12 +59,12 @@ async function createWindow() {
 const { pathToFileURL } = require('node:url');
 
 app.whenReady().then(createWindow).catch(async (error) => {
-  if (process.env.FARAZ_PORTABLE_SMOKE_TEST === '1') {
+  if (process.env.VFX_PORTABLE_SMOKE_TEST === '1') {
     console.error('Portable startup smoke test failed:', error);
     app.exit(1);
     return;
   }
-  await dialog.showMessageBox({ type: 'error', title: 'FARAZ VFX AI Studio', message: 'Application startup failed', detail: error.message });
+  await dialog.showMessageBox({ type: 'error', title: 'VFX', message: 'Application startup failed', detail: error.message });
   app.quit();
 });
 

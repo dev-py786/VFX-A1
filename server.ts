@@ -346,7 +346,7 @@ async function startServer() {
   }
 
   app.listen(port, '127.0.0.1', () => {
-    console.log(`FARAZ_VFX AI Studio server listening on http://0.0.0.0:${port}`);
+    console.log(`VFX server listening on http://0.0.0.0:${port}`);
   });
 }
 
