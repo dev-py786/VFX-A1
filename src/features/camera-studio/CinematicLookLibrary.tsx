@@ -45,7 +45,7 @@ export function CinematicLookLibrary({ value, onChange }: Props) {
         <div className="flex justify-between text-xs font-semibold"><span>{tx('All techniques')}</span><span>{selectedIds.length} / 34</span></div><p className="mt-1 text-[11px] text-slate-500">{tx('Browse the complete library')}</p>
       </button>
       {CINEMATIC_LOOK_CATEGORIES.map((item) => { const Icon=icons[item.id]; const total=CINEMATIC_LOOK_CATALOG.filter((x)=>x.category===item.id).length; return <button key={item.id} type="button" onClick={()=>setCategory(item.id)} className={`rounded-lg border p-3 text-left ${category===item.id?'border-violet-500 bg-violet-500/10':'border-slate-200 dark:border-white/10'}`}>
-        <div className="flex items-center justify-between gap-2"><span className="flex items-center gap-2 text-xs font-semibold"><Icon className="h-4 w-4 text-violet-500"/>{lang==='fa'?item.labelFa:item.label}</span><span className="text-[11px] text-slate-500">{count(item.id)} / {total}</span></div><p className="mt-1 text-[11px] text-slate-500 dark:text-zinc-400">{item.descriptionFa}</p>
+        <div className="flex items-center justify-between gap-2"><span className="flex items-center gap-2 text-xs font-semibold"><Icon className="h-4 w-4 text-violet-500"/>{lang==='fa'?item.labelFa:item.label}</span><span className="text-[11px] text-slate-500">{count(item.id)} / {total}</span></div><p className="mt-1 text-[11px] text-slate-500 dark:text-zinc-400">{lang==='fa'?item.descriptionFa:item.descriptionEn}</p>
       </button>; })}
     </div>
 

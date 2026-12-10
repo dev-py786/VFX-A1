@@ -243,7 +243,7 @@ export async function generatePromptsWithServer(
     proCamera: project.proCamera ?? null,
     cinematicLook: {
       version: 1,
-      selectedItemIds: project.cinematicLook?.selectedItemIds ?? [],
+      selectedItemIds: CINEMATIC_LOOK_CATALOG.filter((item) => (project.cinematicLook?.selectedItemIds ?? []).includes(item.id)).map((item) => item.id),
       selectedItems: CINEMATIC_LOOK_CATALOG
         .filter((item) => (project.cinematicLook?.selectedItemIds ?? []).includes(item.id))
         .map(({ id, category, name, descriptionEn, useCaseEn }) => ({ id, category, name, description: descriptionEn, useCase: useCaseEn })),

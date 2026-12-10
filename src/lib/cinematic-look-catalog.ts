@@ -1,17 +1,17 @@
 import type { CinematicLookCategoryId } from '../types/studio';
 
-export interface CinematicLookCategory { id: CinematicLookCategoryId; label: string; labelFa: string; descriptionFa: string; }
+export interface CinematicLookCategory { id: CinematicLookCategoryId; label: string; labelFa: string; descriptionFa: string; descriptionEn: string; }
 export interface CinematicLookItem {
   id: string; category: CinematicLookCategoryId; name: string;
   descriptionFa: string; useCaseFa: string; descriptionEn: string; useCaseEn: string;
 }
 export const CINEMATIC_LOOK_CATEGORIES: CinematicLookCategory[] = [
-  { id: 'lighting', label: 'Cinematic Lighting', labelFa: 'نورپردازی سینمایی', descriptionFa: 'جهت، کیفیت و رنگ نور در صحنه' },
-  { id: 'lenses', label: 'Cinematic Lenses', labelFa: 'انواع لنز', descriptionFa: 'زاویه دید و پرسپکتیو دوربین' },
-  { id: 'diffusion', label: 'Diffusion Filters', labelFa: 'فیلترهای پخش نور', descriptionFa: 'نرمی تصویر و پخش هایلایت‌ها' },
-  { id: 'refraction', label: 'Light Refraction & Reflection', labelFa: 'شکست و بازتاب نور', descriptionFa: 'فلر، منشور و جلوه‌های نوری' },
-  { id: 'motion', label: 'Motion & Visual Effects', labelFa: 'افکت‌های حرکتی و تصویری', descriptionFa: 'رد حرکت، محوشدگی و فوکوس انتخابی' },
-  { id: 'film', label: 'Film Texture & Look', labelFa: 'بافت و ظاهر فیلم', descriptionFa: 'بافت، رنگ و ظاهر آنالوگ تصویر' },
+  { id: 'lighting', label: 'Cinematic Lighting', labelFa: 'نورپردازی سینمایی', descriptionFa: 'جهت، کیفیت و رنگ نور در صحنه', descriptionEn: 'Light direction, quality, and color' },
+  { id: 'lenses', label: 'Cinematic Lenses', labelFa: 'انواع لنز', descriptionFa: 'زاویه دید و پرسپکتیو دوربین', descriptionEn: 'Camera field of view and perspective' },
+  { id: 'diffusion', label: 'Diffusion Filters', labelFa: 'فیلترهای پخش نور', descriptionFa: 'نرمی تصویر و پخش هایلایت‌ها', descriptionEn: 'Image softness and highlight diffusion' },
+  { id: 'refraction', label: 'Light Refraction & Reflection', labelFa: 'شکست و بازتاب نور', descriptionFa: 'فلر، منشور و جلوه‌های نوری', descriptionEn: 'Flares, prism effects, and light artifacts' },
+  { id: 'motion', label: 'Motion & Visual Effects', labelFa: 'افکت‌های حرکتی و تصویری', descriptionFa: 'رد حرکت، محوشدگی و فوکوس انتخابی', descriptionEn: 'Motion trails, blur, and selective focus' },
+  { id: 'film', label: 'Film Texture & Look', labelFa: 'بافت و ظاهر فیلم', descriptionFa: 'بافت، رنگ و ظاهر آنالوگ تصویر', descriptionEn: 'Image texture, color, and analog film looks' },
 ];
 export const CINEMATIC_LOOK_CATALOG: CinematicLookItem[] = [
   {id:'rembrandt-lighting',category:'lighting',name:'Rembrandt Lighting',descriptionFa:'نور از زاویه حدود ۴۵ درجه به صورت می‌تابد و یک مثلث کوچک نورانی روی گونه سمت سایه ایجاد می‌کند.',useCaseFa:'مناسب پرتره‌های دراماتیک و احساسی.',descriptionEn:'Light from roughly 45 degrees creates a small illuminated triangle on the shadow-side cheek.',useCaseEn:'Dramatic and emotional portraits.'},
