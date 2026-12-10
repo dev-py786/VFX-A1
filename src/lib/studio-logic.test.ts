@@ -105,6 +105,28 @@ test('normalizeShotsTimeline produces strictly contiguous intervals matching tar
   assert.equal(normalized[1].endSec, 15);
 });
 
+test('Cinematic Look catalog contains six groups and exactly 34 unique techniques', () => {
+  assert.equal(CINEMATIC_LOOK_CATALOG.length, 34);
+  assert.deepEqual(CINEMATIC_LOOK_CATEGORIES.map((category) =>
+    CINEMATIC_LOOK_CATALOG.filter((item) => item.category === category.id).length
+  ), [8, 8, 4, 4, 4, 6]);
+  assert.equal(new Set(CINEMATIC_LOOK_CATALOG.map((item) => item.id)).size, 34);
+});
+
+test('Cinematic Look prompt formatting preserves selections, deduplicates IDs, and treats lenses as alternatives', () => {
+  const block = formatCinematicLookRequirements({
+    version: 1,
+    selectedItemIds: ['rembrandt-lighting', '85mm-portrait-lens', '35mm-lens', 'not-a-real-item', 'rembrandt-lighting'],
+  });
+  assert.match(block, /CINEMATIC LOOK REQUIREMENTS:/);
+  assert.match(block, /Rembrandt Lighting/);
+  assert.match(block, /85mm Portrait Lens/);
+  assert.match(block, /35mm Lens/);
+  assert.match(block, /alternatives for different shots/);
+  assert.equal((block.match(/Rembrandt Lighting/g) ?? []).length, 1);
+  assert.doesNotMatch(block, /not-a-real-item/);
+});
+
 test('assembleFinalPrompt puts Reference Mapping first and injects inline negative constraints when model lacks negative field', () => {
   const project: Project = {
     id: 'proj-1',

@@ -14,7 +14,9 @@ export function CinematicLookLibrary({ value, onChange }: Props) {
   const [category, setCategory] = useState<'all' | CinematicLookCategoryId>('all');
   const [query, setQuery] = useState('');
   const [detailId, setDetailId] = useState<string | null>(null);
-  const selectedIds = Array.isArray(value?.selectedItemIds) ? value.selectedItemIds : [];
+  const selectedIds = Array.isArray(value?.selectedItemIds)
+    ? [...new Set(value.selectedItemIds.filter((id) => CINEMATIC_LOOK_CATALOG.some((item) => item.id === id)))]
+    : [];
   const selected = useMemo(() => new Set(selectedIds), [selectedIds]);
   const selectedItems = CINEMATIC_LOOK_CATALOG.filter((item) => selected.has(item.id));
   const needle = query.trim().toLocaleLowerCase();
