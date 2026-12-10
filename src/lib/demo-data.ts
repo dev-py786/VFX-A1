@@ -104,6 +104,7 @@ export function createBlankProject(ownerId = 'local-user'): Project {
       activeShotId: 'camera-front',
     },
     proCamera: createDefaultProCameraConfig(),
+    cinematicLook: { version: 1, selectedItemIds: [] },
     performanceDirection: {
       mode: 'Auto',
       handMotion: 'Auto',

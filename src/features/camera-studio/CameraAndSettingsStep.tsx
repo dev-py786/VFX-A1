@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertTriangle, Camera, Info, Mic, Sliders } from 'lucide-react';
 import type {
+  CinematicLookConfig,
   AspectRatioOption,
   CameraDirectionConfig,
   CameraSceneConfig,
@@ -27,6 +28,7 @@ import { detectCameraMovementConflicts } from '../../lib/studio-logic';
 import { ShotIllustration } from '../../components/ShotIllustration';
 import { CameraSceneStudio } from './CameraSceneStudio';
 import { ProCameraTimeline } from './ProCameraTimeline';
+import { CinematicLookLibrary } from './CinematicLookLibrary';
 
 import { useUiLanguage, translateUiText } from '../../lib/i18n';
 
@@ -36,6 +38,7 @@ interface CameraAndSettingsStepProps {
   onUpdateCamera: (camera: CameraDirectionConfig) => void;
   onUpdateCameraScene: (scene: CameraSceneConfig) => void;
   onUpdateProCamera: (config: ProCameraConfig) => void;
+  onUpdateCinematicLook: (config: CinematicLookConfig) => void;
   onUpdatePerformance: (perf: PerformanceDirectionConfig) => void;
   onUpdateSettings: (settings: ProjectSettings) => void;
 }
@@ -46,6 +49,7 @@ export function CameraAndSettingsStep({
   onUpdateCamera,
   onUpdateCameraScene,
   onUpdateProCamera,
+  onUpdateCinematicLook,
   onUpdatePerformance,
   onUpdateSettings,
 }: CameraAndSettingsStepProps) {
@@ -83,6 +87,7 @@ export function CameraAndSettingsStep({
     <div className="space-y-8">
       <CameraSceneStudio key={project.id} config={project.cameraScene} onChange={onUpdateCameraScene} />
       <ProCameraTimeline value={project.proCamera} onChange={onUpdateProCamera} />
+      <CinematicLookLibrary value={project.cinematicLook} onChange={onUpdateCinematicLook} />
 
       {/* Section 1: Camera Direction Studio */}
       <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] p-5 space-y-5">

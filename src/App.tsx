@@ -638,6 +638,7 @@ export default function App() {
                   onUpdateCamera={(cameraDirection) => updateActiveProject({ cameraDirection })}
                   onUpdateCameraScene={(cameraScene) => updateActiveProject({ cameraScene })}
                   onUpdateProCamera={(proCamera) => updateActiveProject({ proCamera })}
+                  onUpdateCinematicLook={(cinematicLook) => updateActiveProject({ cinematicLook })}
                   onUpdatePerformance={(performanceDirection) => updateActiveProject({ performanceDirection })}
                   onUpdateSettings={(settings) => updateActiveProject({ settings })}
                 />

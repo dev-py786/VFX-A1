@@ -304,6 +304,10 @@ export interface PromptVersion {
   isDemo?: boolean;
 }
 
+export type CinematicLookCategoryId = 'lighting' | 'lenses' | 'diffusion' | 'refraction' | 'motion' | 'film';
+
+export interface CinematicLookConfig { version: 1; selectedItemIds: string[]; }
+
 export interface Project {
   id: string;
   ownerId: string;
@@ -319,6 +323,8 @@ export interface Project {
   cameraScene?: CameraSceneConfig;
   /** Optional for backwards compatibility with projects created before Pro Camera. */
   proCamera?: ProCameraConfig;
+  /** Optional for projects created before Cinematic Look Library. */
+  cinematicLook?: CinematicLookConfig;
   performanceDirection: PerformanceDirectionConfig;
   settings: ProjectSettings;
   analysis: AnalysisResult;
