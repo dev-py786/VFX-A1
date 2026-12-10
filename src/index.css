@@ -207,3 +207,39 @@
     transition: none !important;
   }
 }
+
+
+/* Keep the optional light theme coherent with the same violet design language. */
+html:not(.dark) .vfx-sidebar {
+  background:
+    linear-gradient(180deg, rgba(124, 58, 237, 0.07), transparent 34%),
+    #f1edf8;
+  border-color: rgba(91, 33, 182, 0.12) !important;
+}
+
+html:not(.dark) .vfx-topbar {
+  background: rgba(250, 248, 253, 0.96);
+  border-color: rgba(91, 33, 182, 0.12) !important;
+}
+
+html:not(.dark) .vfx-stepper {
+  border-color: rgba(91, 33, 182, 0.12);
+  background: rgba(242, 238, 249, 0.86);
+}
+
+html:not(.dark) .vfx-step-card {
+  border-color: rgba(91, 33, 182, 0.12) !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: #302344;
+}
+
+html:not(.dark) .vfx-step-card:hover {
+  border-color: rgba(124, 58, 237, 0.34) !important;
+  background: #faf8ff !important;
+}
+
+html:not(.dark) .vfx-step-card[aria-current="step"] {
+  border-color: rgba(124, 58, 237, 0.48) !important;
+  background: linear-gradient(125deg, rgba(124, 58, 237, 0.13), rgba(167, 139, 250, 0.08)) !important;
+  box-shadow: 0 5px 16px rgba(91, 33, 182, 0.08);
+}
