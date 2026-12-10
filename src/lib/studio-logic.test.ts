@@ -5,6 +5,7 @@ import {
   detectCameraMovementConflicts,
   exportShotsToCsv,
   formatReferenceMappingText,
+  formatCinematicLookRequirements,
   normalizeProCameraConfig,
   normalizeShotsTimeline,
   parseOpenApiSpecSafe,
@@ -13,6 +14,7 @@ import {
 } from './studio-logic';
 import { DEFAULT_PROJECT_SETTINGS } from './presets';
 import type { Asset, Project, Shot } from '../types/studio';
+import { CINEMATIC_LOOK_CATALOG, CINEMATIC_LOOK_CATEGORIES } from './cinematic-look-catalog';
 
 function makeAsset(overrides: Partial<Asset>): Asset {
   return {
@@ -118,6 +120,7 @@ test('assembleFinalPrompt puts Reference Mapping first and injects inline negati
       makeAsset({ id: 'c1', category: 'character', refTag: '@image1', roleLabel: 'Lead Vocalist' }),
       makeAsset({ id: 'a1', category: 'audio', refTag: '@audio1', name: 'midnight.mp3', mimeType: 'audio/mpeg' }),
     ],
+    cinematicLook: { version: 1, selectedItemIds: ['neon-lighting', 'film-grain'] },
     cameraDirection: {
       autoDirection: false,
       selectedShotTypes: ['close-up'],
@@ -175,6 +178,9 @@ test('assembleFinalPrompt puts Reference Mapping first and injects inline negati
 
   assert.equal(prompt.startsWith('REFERENCE MAPPING:'), true);
   assert.match(prompt, /@image1 = Character Identity Reference/);
+  assert.match(prompt, /CINEMATIC LOOK REQUIREMENTS:/);
+  assert.match(prompt, /Neon Lighting/);
+  assert.match(prompt, /Film Grain/);
   assert.match(prompt, /NEGATIVE CONSTRAINTS \(INLINE\):/);
 });
 
