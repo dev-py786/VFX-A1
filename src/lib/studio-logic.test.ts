@@ -82,6 +82,16 @@ test('character and environment images share one global upload-order sequence', 
     referenceTags: ['@image1', '@image4'],
   }], assets);
   assert.ok(assignmentText.includes('@image1 [CHARACTER: Lead Performer] + @image4 [ENVIRONMENT: Neon Alley]'));
+
+  // Even when environment uploads were added first in real time, character refs remain first.
+  const uploadedOutOfSectionOrder = reassignAssetRefTags([
+    makeAsset({ id: 'env-first', category: 'environment', roleLabel: 'Background First' }),
+    makeAsset({ id: 'char-later', category: 'character', roleLabel: 'Character Added Later' }),
+  ]);
+  assert.deepEqual(
+    uploadedOutOfSectionOrder.map((asset) => [asset.id, asset.refTag]),
+    [['env-first', '@image2'], ['char-later', '@image1']],
+  );
 });
 
 test('detectCameraMovementConflicts catches static + orbit and opposing dolly directions', () => {

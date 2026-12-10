@@ -20,14 +20,19 @@ import { CINEMATIC_LOOK_CATALOG, CINEMATIC_LOOK_CATEGORIES } from './cinematic-l
  * so deleting or reordering assets never leaves broken or stale reference numbers.
  */
 export function reassignAssetRefTags(assets: Asset[]): Asset[] {
-  let imageCounter = 1;
+  // Stable category order: every character image comes before every environment image,
+  // regardless of which upload section the user happened to use first.
+  const orderedImages = [
+    ...assets.filter((asset) => asset.category === 'character'),
+    ...assets.filter((asset) => asset.category === 'environment'),
+  ];
+  const imageTags = new Map(orderedImages.map((asset, index) => [asset.id, `@image${index + 1}`]));
   let audioCounter = 1;
   let videoCounter = 1;
 
   return assets.map((asset) => {
     if (asset.category === 'character' || asset.category === 'environment') {
-      const refTag = `@image${imageCounter++}`;
-      return { ...asset, refTag };
+      return { ...asset, refTag: imageTags.get(asset.id) ?? '@image1' };
     }
     if (asset.category === 'audio') {
       const refTag = `@a${audioCounter++}`;
@@ -98,7 +103,9 @@ export function formatReferenceMappingText(assets: Asset[]): string {
   }
 
   const lines: string[] = [];
-  const images = assets.filter((asset) => asset.category === 'character' || asset.category === 'environment');
+  const images = assets
+    .filter((asset) => asset.category === 'character' || asset.category === 'environment')
+    .sort((a, b) => Number(a.refTag.replace('@image', '')) - Number(b.refTag.replace('@image', '')));
   const audios = assets.filter((asset) => asset.category === 'audio');
   const videos = assets.filter((asset) => asset.category === 'video');
 
