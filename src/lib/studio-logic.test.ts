@@ -5,6 +5,8 @@ import {
   detectCameraMovementConflicts,
   exportShotsToCsv,
   formatReferenceMappingText,
+  formatShotReferenceAssignments,
+  getDefaultShotReferenceTags,
   formatCinematicLookRequirements,
   normalizeProCameraConfig,
   normalizeShotsTimeline,
@@ -31,7 +33,7 @@ function makeAsset(overrides: Partial<Asset>): Asset {
   };
 }
 
-test('reassignAssetRefTags dynamically reindexes @imageN, @audioN, @videoN without gaps after deletion', () => {
+test('reassignAssetRefTags dynamically reindexes @imageN, @aN, @videoN without gaps after deletion', () => {
   const initial: Asset[] = [
     makeAsset({ id: 'c1', category: 'character', refTag: '@image1', roleLabel: 'Singer Front' }),
     makeAsset({ id: 'c2', category: 'character', refTag: '@image2', roleLabel: 'Singer Profile' }),
@@ -48,10 +50,10 @@ test('reassignAssetRefTags dynamically reindexes @imageN, @audioN, @videoN witho
   );
 
   const mapping = formatReferenceMappingText(afterDelete);
-  assert.match(mapping, /@image1 \\[CHARACTER\\]/);
-  assert.match(mapping, /@image2 \\[ENVIRONMENT\\]/);
-  assert.match(mapping, /@a1 \\[ORIGINAL MUSIC\\]/);
-  assert.match(mapping, /@video1 \\[VIDEO STYLE ONLY\\]/);
+  assert.ok(mapping.includes('@image1 [CHARACTER]'));
+  assert.ok(mapping.includes('@image2 [ENVIRONMENT]'));
+  assert.ok(mapping.includes('@a1 [ORIGINAL MUSIC]'));
+  assert.ok(mapping.includes('@video1 [VIDEO STYLE ONLY]'));
 });
 
 test('character and environment images share one global upload-order sequence', () => {
@@ -70,15 +72,16 @@ test('character and environment images share one global upload-order sequence', 
   ]);
   assert.deepEqual(getDefaultShotReferenceTags(assets), ['@image1', '@image4']);
   const mapping = formatReferenceMappingText(assets);
-  assert.match(mapping, /@image1 \\[CHARACTER\\]/);
-  assert.match(mapping, /@image4 \\[ENVIRONMENT\\]/);
-  assert.match(mapping, /@image1 as the character \\+ @image4 as the background/);
-  assert.match(formatShotReferenceAssignments([{
+  assert.ok(mapping.includes('@image1 [CHARACTER]'));
+  assert.ok(mapping.includes('@image4 [ENVIRONMENT]'));
+  assert.ok(mapping.includes('@image1 as the character + @image4 as the background'));
+  const assignmentText = formatShotReferenceAssignments([{
     id: 's1', shotNumber: 1, startSec: 0, endSec: 5, durationSec: 5,
     shotType: 'wide-shot', movement: 'static', subjectAndPerformance: 'Performer in the alley',
     sceneLightingFraming: 'Night lighting', musicalMotivation: 'Intro', transition: 'Hard Cut',
     referenceTags: ['@image1', '@image4'],
-  }], assets), /@image1 \\[CHARACTER: Lead Performer\\] \\+ @image4 \\[ENVIRONMENT: Neon Alley\\]/);
+  }], assets);
+  assert.ok(assignmentText.includes('@image1 [CHARACTER: Lead Performer] + @image4 [ENVIRONMENT: Neon Alley]'));
 });
 
 test('detectCameraMovementConflicts catches static + orbit and opposing dolly directions', () => {
@@ -226,7 +229,7 @@ test('assembleFinalPrompt puts Reference Mapping first and injects inline negati
   });
 
   assert.equal(prompt.startsWith('REFERENCE MAPPING:'), true);
-  assert.match(prompt, /@image1 \\[CHARACTER\\]/);
+  assert.ok(prompt.includes('@image1 [CHARACTER]'));
   assert.match(prompt, /CINEMATIC LOOK REQUIREMENTS:/);
   assert.match(prompt, /Neon Lighting/);
   assert.match(prompt, /Film Grain/);

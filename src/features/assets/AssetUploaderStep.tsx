@@ -79,50 +79,90 @@ async function extractVideoKeyframes(file: File): Promise<{ durationSec?: number
   return new Promise((resolve) => {
     const video = document.createElement('video');
     const url = URL.createObjectURL(file);
-    video.preload = 'metadata';
+    let finished = false;
+    let metadataTimer: number | undefined;
+
+    const cleanup = () => {
+      if (metadataTimer !== undefined) window.clearTimeout(metadataTimer);
+      video.onloadedmetadata = null;
+      video.onerror = null;
+      video.removeAttribute('src');
+      video.load();
+      URL.revokeObjectURL(url);
+    };
+
+    const finish = (result: { durationSec?: number; frames: string[] }) => {
+      if (finished) return;
+      finished = true;
+      cleanup();
+      resolve(result);
+    };
+
+    video.preload = 'auto';
     video.muted = true;
     video.playsInline = true;
     video.src = url;
-
-    const cleanup = () => URL.revokeObjectURL(url);
+    metadataTimer = window.setTimeout(() => finish({ frames: [] }), 10_000);
 
     video.onloadedmetadata = async () => {
-      const duration = Number.isFinite(video.duration) ? Math.round(video.duration * 10) / 10 : undefined;
+      const duration = Number.isFinite(video.duration) && video.duration > 0
+        ? Math.round(video.duration * 10) / 10
+        : undefined;
       const frames: string[] = [];
-      const samplePoints = duration && duration > 1 ? [0.1, duration * 0.5, Math.max(0.2, duration - 0.5)] : [0];
+      const samplePoints = duration && duration > 1
+        ? [0.1, duration * 0.5, Math.max(0.2, duration - 0.5)]
+        : duration
+          ? [Math.max(0, Math.min(duration / 2, duration - 0.05))]
+          : [0];
 
       const canvas = document.createElement('canvas');
-      canvas.width = 320;
-      canvas.height = 180;
-      const ctx = canvas.getContext('2d');
+      const sourceWidth = video.videoWidth || 16;
+      const sourceHeight = video.videoHeight || 9;
+      const scale = Math.min(320 / sourceWidth, 180 / sourceHeight);
+      canvas.width = Math.max(1, Math.round(sourceWidth * scale));
+      canvas.height = Math.max(1, Math.round(sourceHeight * scale));
+      const context = canvas.getContext('2d');
 
-      for (const t of samplePoints) {
+      for (const sampleTime of [...new Set(samplePoints)]) {
+        if (finished) break;
         await new Promise<void>((seekDone) => {
-          const onSeeked = () => {
+          let settled = false;
+          let seekTimer: number;
+          const settle = () => {
+            if (settled) return;
+            settled = true;
+            window.clearTimeout(seekTimer);
             video.removeEventListener('seeked', onSeeked);
-            if (ctx) {
-              ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-              frames.push(canvas.toDataURL('image/jpeg', 0.8));
+            if (context && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+              try {
+                context.drawImage(video, 0, 0, canvas.width, canvas.height);
+                frames.push(canvas.toDataURL('image/jpeg', 0.8));
+              } catch {
+                // The upload UI reports when no usable keyframe could be extracted.
+              }
             }
             seekDone();
           };
-          video.addEventListener('seeked', onSeeked);
+          const onSeeked = () => settle();
+          seekTimer = window.setTimeout(settle, 3500);
+          video.addEventListener('seeked', onSeeked, { once: true });
           try {
-            video.currentTime = t;
+            const safeTime = Math.max(0, duration ? Math.min(sampleTime, duration - 0.04) : sampleTime);
+            if (Math.abs(video.currentTime - safeTime) < 0.015 && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+              settle();
+            } else {
+              video.currentTime = safeTime;
+            }
           } catch {
-            video.removeEventListener('seeked', onSeeked);
-            seekDone();
+            settle();
           }
         });
       }
-      cleanup();
-      resolve({ durationSec: duration, frames });
+
+      finish({ durationSec: duration, frames });
     };
 
-    video.onerror = () => {
-      cleanup();
-      resolve({ frames: [] });
-    };
+    video.onerror = () => finish({ frames: [] });
   });
 }
 
@@ -401,7 +441,9 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
         extractedFrames: frames,
         roleLabel: 'Visual Cinematography Reference',
         videoUsage: 'Cinematography Style',
-        processingStatus: 'ready',
+        processingStatus: frames.length > 0 ? 'ready' : 'error',
+        errorMessage: frames.length > 0 ? undefined : 'No usable keyframes could be extracted from this video. Try a shorter MP4 or WebM clip.',
+
       };
       onUpdateAssets(reassignAssetRefTags([...project.assets, newAsset]));
     } catch (err) {
@@ -538,20 +580,22 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
                 key={asset.id}
                 className="rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161923] p-4 flex flex-col sm:flex-row gap-4"
               >
-                <div className="w-full sm:w-28 h-36 shrink-0 rounded-md overflow-hidden border border-slate-200 dark:border-white/10 bg-slate-950">
-                  {asset.previewDataUrl ? (
-                    <img
-                      src={asset.previewDataUrl}
-                      alt={asset.roleLabel || asset.name}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500">{tx("No preview")}</div>
-                  )}
-                </div>
-                <div className="w-full sm:w-28 -mt-2 text-center">
-                  <span className="inline-flex rounded-md border border-violet-500/30 bg-violet-500/10 px-2.5 py-1 text-[11px] font-mono-tabular font-semibold text-violet-700 dark:text-violet-300">{asset.refTag}</span>
+                <div className="w-full sm:w-28 shrink-0 space-y-2">
+                  <div className="h-36 rounded-md overflow-hidden border border-slate-200 dark:border-white/10 bg-slate-950">
+                    {asset.previewDataUrl ? (
+                      <img
+                        src={asset.previewDataUrl}
+                        alt={asset.roleLabel || asset.name}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500">{tx("No preview")}</div>
+                    )}
+                  </div>
+                  <div className="text-center">
+                    <span className="inline-flex rounded-md border border-violet-500/30 bg-violet-500/10 px-2.5 py-1 text-[11px] font-mono-tabular font-semibold text-violet-700 dark:text-violet-300">{asset.refTag}</span>
+                  </div>
                 </div>
 
                 <div className="flex-1 min-w-0 space-y-2.5">
@@ -665,20 +709,22 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
                 key={asset.id}
                 className="rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161923] p-4 flex flex-col sm:flex-row gap-4"
               >
-                <div className="w-full sm:w-32 h-28 shrink-0 rounded-md overflow-hidden border border-slate-200 dark:border-white/10 bg-slate-950">
-                  {asset.previewDataUrl ? (
-                    <img
-                      src={asset.previewDataUrl}
-                      alt={asset.roleLabel || asset.name}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500">{tx("No preview")}</div>
-                  )}
-                </div>
-                <div className="w-full sm:w-32 -mt-2 text-center">
-                  <span className="inline-flex rounded-md border border-violet-500/30 bg-violet-500/10 px-2.5 py-1 text-[11px] font-mono-tabular font-semibold text-violet-700 dark:text-violet-300">{asset.refTag}</span>
+                <div className="w-full sm:w-32 shrink-0 space-y-2">
+                  <div className="h-28 rounded-md overflow-hidden border border-slate-200 dark:border-white/10 bg-slate-950">
+                    {asset.previewDataUrl ? (
+                      <img
+                        src={asset.previewDataUrl}
+                        alt={asset.roleLabel || asset.name}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500">{tx("No preview")}</div>
+                    )}
+                  </div>
+                  <div className="text-center">
+                    <span className="inline-flex rounded-md border border-violet-500/30 bg-violet-500/10 px-2.5 py-1 text-[11px] font-mono-tabular font-semibold text-violet-700 dark:text-violet-300">{asset.refTag}</span>
+                  </div>
                 </div>
 
                 <div className="flex-1 min-w-0 space-y-2">
@@ -775,6 +821,7 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
                     </div>
                     <div className="text-xs text-slate-500 dark:text-zinc-400 font-mono-tabular">
                       {formatBytes(asset.sizeBytes)} · {formatDuration(asset.durationSec)} · Extracted {asset.extractedFrames?.length ?? 0} keyframe(s) for AI analysis
+                      {asset.errorMessage && <p className="mt-1 text-[11px] text-amber-600 dark:text-amber-300">{tx(asset.errorMessage)}</p>}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">

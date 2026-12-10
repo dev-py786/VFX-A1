@@ -28,6 +28,7 @@ import {
   getTargetDurationSec,
   normalizeShotsTimeline,
   resolveShotReferenceTags,
+  formatShotReferenceAssignments,
 } from '../../lib/studio-logic';
 import { generatePromptsWithServer } from '../../services/studioApi';
 import { ShotPlannerPanel } from '../shot-planner/ShotPlannerPanel';
@@ -125,9 +126,15 @@ export function PromptOutputStep({
     const neg = buildNegativePrompt(updatedProject);
     const refText = formatReferenceMappingText(project.assets);
     const cinematicLookBlock = formatCinematicLookRequirements(project.cinematicLook);
-    const withCinematicLook = (text: string) => cinematicLookBlock && !text.includes(cinematicLookBlock)
-      ? text + '\n\n' + cinematicLookBlock
-      : text;
+    const shotReferenceBlock = formatShotReferenceAssignments(boundShots, project.assets);
+    const withCinematicLook = (text: string) => {
+      const withReferences = text.includes('SHOT-LEVEL REFERENCE BINDINGS:')
+        ? text
+        : text.trim() + '\n\n' + shotReferenceBlock;
+      return cinematicLookBlock && !withReferences.includes(cinematicLookBlock)
+        ? withReferences + '\n\n' + cinematicLookBlock
+        : withReferences;
+    };
 
     const deterministicVariations: PromptVariation[] = [
       {
@@ -165,7 +172,7 @@ export function PromptOutputStep({
     ];
 
     onUpdateProject({
-      shots: defaultShots,
+      shots: boundShots,
       status: 'Ready',
       activePromptDraft: {
         detailMode: mode,
