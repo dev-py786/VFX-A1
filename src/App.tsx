@@ -324,9 +324,9 @@ export default function App() {
 
   return (
     <UiLanguageContext.Provider value={appSettings.uiLanguage}>
-    <div className="min-h-screen flex bg-slate-50 text-slate-900 dark:bg-[#090A0F] dark:text-zinc-100">
+    <div className="vfx-shell min-h-screen flex bg-slate-50 text-slate-900 dark:bg-[#090A0F] dark:text-zinc-100">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col border-r border-slate-200 dark:border-white/10 bg-white dark:bg-[#0D0E14] shrink-0">
+      <aside className="vfx-sidebar hidden lg:flex lg:w-64 lg:flex-col border-r border-slate-200 dark:border-white/10 bg-white dark:bg-[#0D0E14] shrink-0">
         <div className="px-5 py-4 border-b border-slate-200 dark:border-white/10 flex flex-col items-start gap-1">
           <img src="/vfx-logo.webp" alt="VFX" className="h-[66px] w-[88px] object-contain" />
           <div className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
@@ -374,10 +374,10 @@ export default function App() {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/70"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative z-10 w-64 max-w-[80vw] bg-white dark:bg-[#0D0E14] border-r border-slate-200 dark:border-white/10 flex flex-col">
+          <aside className="vfx-sidebar relative z-10 w-64 max-w-[80vw] bg-white dark:bg-[#0D0E14] border-r border-slate-200 dark:border-white/10 flex flex-col">
             <div className="px-4 py-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-2 min-w-0">
                 <img src="/vfx-logo.webp" alt="VFX" className="h-12 w-16 object-contain shrink-0" />
@@ -429,7 +429,7 @@ export default function App() {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Bar */}
-        <header className="h-14 border-b border-slate-200 dark:border-white/10 bg-white/80 dark:bg-[#0D0E14]/90 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
+        <header className="vfx-topbar h-14 border-b border-slate-200 dark:border-white/10 bg-white/80 dark:bg-[#0D0E14]/90 px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -472,9 +472,9 @@ export default function App() {
         </header>
 
         {/* Viewport Body */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1360px] w-full mx-auto space-y-6">
+        <main className="vfx-main flex-1 p-4 sm:p-6 lg:p-8 max-w-[1360px] w-full mx-auto space-y-6">
           {activePage === 'studio' && (
-            <div className="space-y-6">
+            <div className="vfx-studio-workspace space-y-6">
               {/* Studio Header & Stepper */}
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
@@ -517,7 +517,7 @@ export default function App() {
               {/* 5-Step Guided Progress Bar */}
               <nav
                 aria-label={tx("Studio Workflow Steps")}
-                className="grid grid-cols-2 sm:grid-cols-5 gap-2"
+                className="vfx-stepper grid grid-cols-2 sm:grid-cols-5 gap-2"
               >
                 {studioSteps.map((st) => {
                   const active = studioStep === st.id;
@@ -527,7 +527,7 @@ export default function App() {
                       type="button"
                       aria-current={active ? 'step' : undefined}
                       onClick={() => setStudioStep(st.id)}
-                      className={`px-3 py-2.5 rounded-xl border text-left transition-all ${
+                      className={`vfx-step-card px-3 py-2.5 rounded-xl border text-left transition-all ${
                         active
                           ? 'border-violet-500 bg-violet-600/15 text-slate-900 dark:text-white shadow-[0_0_18px_rgba(124,58,237,0.18)]'
                           : 'border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] text-slate-600 dark:text-zinc-400 hover:border-violet-400/50'
@@ -544,7 +544,7 @@ export default function App() {
 
               {/* Step A: Project Details */}
               {studioStep === 'details' && (
-                <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] p-6 space-y-5">
+                <section className="vfx-panel rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] p-6 space-y-5">
                   <div className="border-b border-slate-200 dark:border-white/10 pb-3">
                     <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100">
                       {tx("Step 1 — Project Details")}
