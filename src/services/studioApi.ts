@@ -280,7 +280,11 @@ export async function generatePromptsWithServer(
     ...project.assets.filter((asset) => asset.category === 'environment'),
     ...project.assets.filter((asset) => asset.category === 'video'),
   ].slice(0, 16);
-  const referenceMedia = await Promise.all(orderedVisualAssets.map(assetToPromptMediaPart));
+  const referenceMedia = [];
+  // Process one image at a time to keep peak browser memory low for large reference sets.
+  for (const asset of orderedVisualAssets) {
+    referenceMedia.push(await assetToPromptMediaPart(asset));
+  }
   // Generated prompt text always stays English, independent of interface language.
   const outputLanguage = 'English';
 

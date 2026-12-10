@@ -205,6 +205,7 @@ const PROMPT_MOVEMENT_RULES = '3D CAMERA SCENE:\n' +
   'STRICT RULES:\n' +
   '- Total shot duration must equal the requested duration, with contiguous, non-overlapping start/end times.\n' +
   '- Use only real @imageN, @aN and @videoN references in the supplied Reference Mapping.\n' +
+  '- Inspect the actual uploaded image attachments labelled with their @imageN tags. Use the visible content to distinguish which character and environment each tag represents; filenames and text guidance alone are not enough. Pair the matching character and environment tags in each shot where the performer is placed in that location.\n' +
   '- Every shot must include a referenceTags array containing exact visual tags. When a character appears in an uploaded environment, bind the correct character and environment tags together (for example @image1 + @image4). Character tags define identity; environment tags define the background/location. Never substitute one for the other.\n' +
   '- Use valid shotType IDs and movement IDs already supported by this project.\n' +
   '- Preserve the difference between physical camera movement, lens zoom and stabilization.\n' +

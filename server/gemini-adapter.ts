@@ -256,6 +256,9 @@ export async function runGeminiPromptAndShotGeneration(input: {
 MANDATORY REFERENCE MAPPING (must appear verbatim at the very top of finalPrompt and every variation's promptText):
 ${input.referenceMappingText}
 
+ACTUAL UPLOADED REFERENCE IMAGES:
+The user-provided character and environment images are attached as separate media parts with an explicit @imageN label immediately before each image. Inspect the image content itself; do not infer identity or location from the filename alone. Resolve each image tag to its actual visual content. When a shot places a referenced character inside a referenced environment, include BOTH the correct character and environment tags in that shot's referenceTags array (for example ["@image1", "@image4"]). A video reference is attached as sampled frames and may guide cinematography only.
+
 3D CAMERA SCENE REFERENCE:
 If a multi-view 3D camera contact sheet is attached, inspect every tile as a visual blocking and cinematography guide: subject placement, azimuth, camera elevation, camera-to-subject distance, perspective, focal length, and framing. It contains a neutral placeholder mannequin only. NEVER reuse or describe that mannequin as the artist; preserve identity, face, hair, wardrobe, and accessories exclusively from the real @imageN character references. Treat every saved camera setup in PROJECT CONTEXT as a distinct shot option and respect its focal length in millimeters and camera distance.
 
