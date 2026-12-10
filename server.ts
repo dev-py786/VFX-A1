@@ -358,7 +358,8 @@ app.post('/api/ai/analyze', rateLimit(8, 60_000), async (req, res) => {
 
 const GenerateRequestSchema = z.object({
   projectSummaryJson: z.string().min(2).max(30000),
-  referenceMappingText: z.string().min(2).max(4000),
+  referenceMappingText: z.string().min(2).max(12000),
+  referenceMedia: z.array(MediaPartInputSchema).max(16).default([]),
   targetDurationSec: z.number().min(2).max(180),
   outputLanguage: z.string().max(60).default('English'),
   detailMode: z.enum(['short', 'standard', 'detailed']).default('standard'),

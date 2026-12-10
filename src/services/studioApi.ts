@@ -107,6 +107,7 @@ function dataUrlToBase64(dataUrl: string): { mimeType: string; base64: string } 
 }
 
 async function assetToMediaPart(asset: Asset) {
+
   let base64Data: string | undefined;
   let framesData: string[] | undefined;
   let mimeType = asset.mimeType;
@@ -152,6 +153,48 @@ async function assetToMediaPart(asset: Asset) {
     guidanceText: guidanceParts.join(' | ').slice(0, 950),
   };
 }
+
+
+async function compressReferenceImageForAi(dataUrl: string): Promise<{ mimeType: string; base64: string } | null> {
+  const original = dataUrlToBase64(dataUrl);
+  if (!original) return null;
+  try {
+    const response = await fetch(dataUrl);
+    const bitmap = await createImageBitmap(await response.blob());
+    try {
+      const maxSide = 1440;
+      const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext('2d');
+      if (!context) return original;
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      let optimized = canvas.toDataURL('image/webp', 0.82);
+      if (!optimized.startsWith('data:image/webp;')) {
+        optimized = canvas.toDataURL('image/jpeg', 0.84);
+      }
+      return dataUrlToBase64(optimized) ?? original;
+    } finally {
+      bitmap.close();
+    }
+  } catch {
+    // Preserve availability on browsers that cannot decode/encode a particular image format.
+    return original;
+  }
+}
+
+async function assetToPromptMediaPart(asset: Asset) {
+  const part = await assetToMediaPart(asset);
+  if ((asset.category === 'character' || asset.category === 'environment') && asset.previewDataUrl) {
+    const optimized = await compressReferenceImageForAi(asset.previewDataUrl);
+    if (optimized) {
+      return { ...part, mimeType: optimized.mimeType, base64Data: optimized.base64 };
+    }
+  }
+  return part;
+}
+
 
 export async function analyzeProjectWithServer(
   project: Project,
@@ -230,6 +273,14 @@ export async function generatePromptsWithServer(
 }> {
   const targetDurationSec = getTargetDurationSec(project.settings);
   const referenceMappingText = formatReferenceMappingText(project.assets);
+  // The model must inspect the same uploaded visual references whose tags it assigns to shots.
+  // Keep the original local assets intact and send only compact temporary image copies.
+  const orderedVisualAssets = [
+    ...project.assets.filter((asset) => asset.category === 'character'),
+    ...project.assets.filter((asset) => asset.category === 'environment'),
+    ...project.assets.filter((asset) => asset.category === 'video'),
+  ].slice(0, 16);
+  const referenceMedia = await Promise.all(orderedVisualAssets.map(assetToPromptMediaPart));
   // Generated prompt text always stays English, independent of interface language.
   const outputLanguage = 'English';
 
@@ -283,6 +334,7 @@ export async function generatePromptsWithServer(
     body: JSON.stringify({
       projectSummaryJson: JSON.stringify(projectSummary).slice(0, 28000),
       referenceMappingText,
+      referenceMedia,
       sceneReferenceImageDataUrl: project.cameraScene?.previewImageDataUrl,
       targetDurationSec,
       outputLanguage,

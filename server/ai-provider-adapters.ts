@@ -244,11 +244,11 @@ export async function runProviderReferenceAnalysis(provider: NativeAiProvider, i
 
 export async function runProviderPromptAndShotGeneration(provider: NativeAiProvider, input: {
   projectSummaryJson: string; referenceMappingText: string; targetDurationSec: number; outputLanguage: string;
-  detailMode: string; modelName?: string; sceneReferenceImageDataUrl?: string;
+  detailMode: string; modelName?: string; sceneReferenceImageDataUrl?: string; referenceMedia?: MediaPart[];
 }) {
   if (provider === 'gemini') return runGeminiPromptAndShotGeneration(input);
   const model = input.modelName && input.modelName.trim() ? input.modelName.trim() : PROVIDERS[provider].defaultModel;
-  const images: Array<{ mimeType: string; base64: string; label: string }> = [];
+  const images: Array<{ mimeType: string; base64: string; label: string }> = collectImages(input.referenceMedia ?? []);
   if (input.sceneReferenceImageDataUrl) {
     const match = input.sceneReferenceImageDataUrl.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/);
     if (!match) throw new Error('The 3D camera-scene reference image is invalid.');
