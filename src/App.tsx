@@ -42,6 +42,7 @@ import {
   saveTaskRouting,
 } from './lib/indexeddb';
 import { fetchServerHealth } from './services/studioApi';
+import { reassignAssetRefTags } from './lib/studio-logic';
 import { AssetUploaderStep } from './features/assets/AssetUploaderStep';
 import { AnalysisWorkspaceStep } from './features/analysis/AnalysisWorkspaceStep';
 import { CameraAndSettingsStep } from './features/camera-studio/CameraAndSettingsStep';
@@ -93,8 +94,12 @@ export default function App() {
       setRouting(storedRouting);
 
       if (storedProjects.length > 0) {
-        setProjects(storedProjects);
-        setActiveProject(storedProjects[0]);
+        const normalizedProjects = storedProjects.map((stored) => ({
+          ...stored,
+          assets: reassignAssetRefTags(stored.assets ?? []),
+        }));
+        setProjects(normalizedProjects);
+        setActiveProject(normalizedProjects[0]);
       } else {
         const starter = createBlankProject();
         starter.settings.durationPreset = storedSettings.defaultDurationPreset;
@@ -189,6 +194,7 @@ export default function App() {
 
   const handleLoadDemo = () => {
     const demo = createDemoProject();
+    demo.assets = reassignAssetRefTags(demo.assets);
     setActiveProject(demo);
     setStudioStep('assets');
     setActivePage('studio');

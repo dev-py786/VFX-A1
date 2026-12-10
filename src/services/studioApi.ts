@@ -11,6 +11,8 @@ import type {
 } from '../types/studio';
 import {
   formatReferenceMappingText,
+  formatShotReferenceAssignments,
+  getDefaultShotReferenceTags,
   getTargetDurationSec,
   normalizeShotsTimeline,
 } from '../lib/studio-logic';
@@ -235,6 +237,16 @@ export async function generatePromptsWithServer(
     name: project.name,
     description: project.description,
     musicGenreStyle: project.musicGenreStyle,
+    referenceCatalog: project.assets.map((asset) => ({
+      refTag: asset.refTag,
+      category: asset.category,
+      fileName: asset.name,
+      role: asset.roleLabel,
+      description: asset.description ?? '',
+      characterGuidance: asset.characterGuidance ?? null,
+      environmentGuidance: asset.environmentGuidance ?? null,
+      videoUsage: asset.videoUsage ?? null,
+    })),
     settings: { ...project.settings, outputLanguage: 'English', customOutputLanguage: '' },
     cameraDirection: project.cameraDirection,
     cameraScene: project.cameraScene
@@ -296,12 +308,33 @@ export async function generatePromptsWithServer(
     throw new Error(data.message || 'Prompt generation failed.');
   }
 
+  const allowedVisualTags = new Set(project.assets.filter((asset) => asset.category !== 'audio').map((asset) => asset.refTag));
+  const shots = normalizeShotsTimeline(data.bundle.shots, targetDurationSec).map((shot) => {
+    const requestedTags = Array.isArray(shot.referenceTags)
+      ? [...new Set(shot.referenceTags.filter((tag) => allowedVisualTags.has(tag)))]
+      : [];
+    return {
+      ...shot,
+      referenceTags: requestedTags.length > 0
+        ? requestedTags
+        : getDefaultShotReferenceTags(project.assets),
+    };
+  });
+  const referenceBindings = formatShotReferenceAssignments(shots, project.assets);
+  const appendReferenceBindings = (value: string) =>
+    value.includes('SHOT-LEVEL REFERENCE BINDINGS:')
+      ? value
+      : value.trim() + '\n\n' + referenceBindings;
+
   return {
     modelUsed: data.modelUsed ?? 'gemini-4-hydrogen',
-    finalPrompt: data.bundle.finalPrompt,
+    finalPrompt: appendReferenceBindings(data.bundle.finalPrompt),
     negativePrompt: data.bundle.negativePrompt,
-    shots: normalizeShotsTimeline(data.bundle.shots, targetDurationSec),
-    variations: data.bundle.variations,
+    shots,
+    variations: data.bundle.variations.map((variation) => ({
+      ...variation,
+      promptText: appendReferenceBindings(variation.promptText),
+    })),
   };
 }
 

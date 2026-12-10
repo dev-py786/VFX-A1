@@ -283,7 +283,7 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
         id: `asset-${Date.now().toString(36)}`,
         projectId: project.id,
         category: 'audio',
-        refTag: '@audio1',
+        refTag: '@a1',
         name: file.name,
         mimeType: ext === 'wav' ? 'audio/wav' : 'audio/mpeg',
         sizeBytes: file.size,
@@ -488,7 +488,7 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
         {renderSectionHeader(
           <Music className="h-4 w-4" />,
           '1. Music / Original Audio Track',
-          'MP3 or WAV up to 25 MB. Preserved untouched as @audio1 Original Music Reference.',
+          'MP3 or WAV up to 15 MB. Preserved untouched as @a1 Original Music Reference.',
           audioAssets.length > 0 ? 'Replace Audio' : 'Upload MP3 / WAV',
           () => audioInputRef.current?.click(),
         )}
@@ -550,19 +550,14 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
                     <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500">{tx("No preview")}</div>
                   )}
                 </div>
+                <div className="w-full sm:w-28 -mt-2 text-center">
+                  <span className="inline-flex rounded-md border border-violet-500/30 bg-violet-500/10 px-2.5 py-1 text-[11px] font-mono-tabular font-semibold text-violet-700 dark:text-violet-300">{asset.refTag}</span>
+                </div>
 
                 <div className="flex-1 min-w-0 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <input
-                        type="text"
-                        aria-label={`Reference tag for ${asset.name}`}
-                        value={asset.refTag}
-                        onChange={(e) =>
-                          updateAssetField(asset.id, (cur) => ({ ...cur, refTag: e.target.value.trim() || cur.refTag }))
-                        }
-                        className="w-20 rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-2 py-1 text-xs font-mono-tabular font-semibold text-violet-600 dark:text-violet-400"
-                      />
+
                       <span className="text-xs text-slate-500 dark:text-zinc-400 truncate">
                         {asset.name} · {formatBytes(asset.sizeBytes)}
                       </span>
@@ -682,19 +677,14 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
                     <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500">{tx("No preview")}</div>
                   )}
                 </div>
+                <div className="w-full sm:w-32 -mt-2 text-center">
+                  <span className="inline-flex rounded-md border border-violet-500/30 bg-violet-500/10 px-2.5 py-1 text-[11px] font-mono-tabular font-semibold text-violet-700 dark:text-violet-300">{asset.refTag}</span>
+                </div>
 
                 <div className="flex-1 min-w-0 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <input
-                        type="text"
-                        aria-label={`Reference tag for ${asset.name}`}
-                        value={asset.refTag}
-                        onChange={(e) =>
-                          updateAssetField(asset.id, (cur) => ({ ...cur, refTag: e.target.value.trim() || cur.refTag }))
-                        }
-                        className="w-20 rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-2 py-1 text-xs font-mono-tabular font-semibold text-violet-600 dark:text-violet-400"
-                      />
+
                       <span className="text-xs text-slate-500 dark:text-zinc-400 truncate">
                         {asset.name} · {formatBytes(asset.sizeBytes)}
                       </span>
@@ -768,7 +758,7 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
 
         {videoAssets.length === 0 ? (
           <div className="rounded-lg border border-dashed border-slate-300 dark:border-white/15 p-5 text-center text-xs text-slate-500 dark:text-zinc-400">
-            {tx("Optional: attach a short cinematography or pacing clip. Never replaces your @audio1 master track.")}
+            {tx("Optional: attach a short cinematography or pacing clip. Never replaces your @a1 master track.")}
           </div>
         ) : (
           <div className="space-y-3">

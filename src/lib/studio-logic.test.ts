@@ -36,7 +36,7 @@ test('reassignAssetRefTags dynamically reindexes @imageN, @audioN, @videoN witho
     makeAsset({ id: 'c1', category: 'character', refTag: '@image1', roleLabel: 'Singer Front' }),
     makeAsset({ id: 'c2', category: 'character', refTag: '@image2', roleLabel: 'Singer Profile' }),
     makeAsset({ id: 'e1', category: 'environment', refTag: '@image3', roleLabel: 'Neon Alley' }),
-    makeAsset({ id: 'a1', category: 'audio', refTag: '@audio1', name: 'track.mp3', mimeType: 'audio/mpeg' }),
+    makeAsset({ id: 'a1', category: 'audio', refTag: '@a1', name: 'track.mp3', mimeType: 'audio/mpeg' }),
     makeAsset({ id: 'v1', category: 'video', refTag: '@video1', name: 'ref.mp4', mimeType: 'video/mp4', videoUsage: 'Edit Rhythm' }),
   ];
 
@@ -44,14 +44,41 @@ test('reassignAssetRefTags dynamically reindexes @imageN, @audioN, @videoN witho
   const afterDelete = reassignAssetRefTags(initial.filter((a) => a.id !== 'c1'));
   assert.deepEqual(
     afterDelete.map((a) => a.refTag),
-    ['@image1', '@image2', '@audio1', '@video1'],
+    ['@image1', '@image2', '@a1', '@video1'],
   );
 
   const mapping = formatReferenceMappingText(afterDelete);
-  assert.match(mapping, /@image1 = Character Identity Reference/);
-  assert.match(mapping, /@image2 = Environment Reference/);
-  assert.match(mapping, /@audio1 = Original Music Reference/);
-  assert.match(mapping, /@video1 = Edit Rhythm/);
+  assert.match(mapping, /@image1 \\[CHARACTER\\]/);
+  assert.match(mapping, /@image2 \\[ENVIRONMENT\\]/);
+  assert.match(mapping, /@a1 \\[ORIGINAL MUSIC\\]/);
+  assert.match(mapping, /@video1 \\[VIDEO STYLE ONLY\\]/);
+});
+
+test('character and environment images share one global upload-order sequence', () => {
+  const assets = reassignAssetRefTags([
+    makeAsset({ id: 'c1', category: 'character', roleLabel: 'Lead Performer' }),
+    makeAsset({ id: 'c2', category: 'character', roleLabel: 'Performer Profile' }),
+    makeAsset({ id: 'c3', category: 'character', roleLabel: 'Wardrobe Detail' }),
+    makeAsset({ id: 'e1', category: 'environment', roleLabel: 'Neon Alley' }),
+    makeAsset({ id: 'e2', category: 'environment', roleLabel: 'Rooftop' }),
+    makeAsset({ id: 'a1', category: 'audio', name: 'track.mp3', mimeType: 'audio/mpeg' }),
+    makeAsset({ id: 'v1', category: 'video', name: 'reference.mp4', mimeType: 'video/mp4' }),
+  ]);
+
+  assert.deepEqual(assets.map((asset) => asset.refTag), [
+    '@image1', '@image2', '@image3', '@image4', '@image5', '@a1', '@video1',
+  ]);
+  assert.deepEqual(getDefaultShotReferenceTags(assets), ['@image1', '@image4']);
+  const mapping = formatReferenceMappingText(assets);
+  assert.match(mapping, /@image1 \\[CHARACTER\\]/);
+  assert.match(mapping, /@image4 \\[ENVIRONMENT\\]/);
+  assert.match(mapping, /@image1 as the character \\+ @image4 as the background/);
+  assert.match(formatShotReferenceAssignments([{
+    id: 's1', shotNumber: 1, startSec: 0, endSec: 5, durationSec: 5,
+    shotType: 'wide-shot', movement: 'static', subjectAndPerformance: 'Performer in the alley',
+    sceneLightingFraming: 'Night lighting', musicalMotivation: 'Intro', transition: 'Hard Cut',
+    referenceTags: ['@image1', '@image4'],
+  }], assets), /@image1 \\[CHARACTER: Lead Performer\\] \\+ @image4 \\[ENVIRONMENT: Neon Alley\\]/);
 });
 
 test('detectCameraMovementConflicts catches static + orbit and opposing dolly directions', () => {
@@ -140,7 +167,7 @@ test('assembleFinalPrompt puts Reference Mapping first and injects inline negati
     isDemo: true,
     assets: [
       makeAsset({ id: 'c1', category: 'character', refTag: '@image1', roleLabel: 'Lead Vocalist' }),
-      makeAsset({ id: 'a1', category: 'audio', refTag: '@audio1', name: 'midnight.mp3', mimeType: 'audio/mpeg' }),
+      makeAsset({ id: 'a1', category: 'audio', refTag: '@a1', name: 'midnight.mp3', mimeType: 'audio/mpeg' }),
     ],
     cinematicLook: { version: 1, selectedItemIds: ['neon-lighting', 'film-grain'] },
     cameraDirection: {
@@ -199,7 +226,7 @@ test('assembleFinalPrompt puts Reference Mapping first and injects inline negati
   });
 
   assert.equal(prompt.startsWith('REFERENCE MAPPING:'), true);
-  assert.match(prompt, /@image1 = Character Identity Reference/);
+  assert.match(prompt, /@image1 \\[CHARACTER\\]/);
   assert.match(prompt, /CINEMATIC LOOK REQUIREMENTS:/);
   assert.match(prompt, /Neon Lighting/);
   assert.match(prompt, /Film Grain/);

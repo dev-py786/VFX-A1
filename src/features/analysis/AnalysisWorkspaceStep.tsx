@@ -104,9 +104,15 @@ export function AnalysisWorkspaceStep({
   const hasEnvs = project.assets.some((a) => a.category === 'environment');
 
   const preflightWarnings: string[] = [];
-  if (!hasAudio) preflightWarnings.push('No music track uploaded (@audio1 missing). Audio tempo and vocal timing cannot be grounded.');
+  if (!hasAudio) preflightWarnings.push('No music track uploaded (@a1 missing). Audio tempo and vocal timing cannot be grounded.');
   if (!hasChars) preflightWarnings.push('No character reference uploaded (@imageN missing). Identity preservation will be generic.');
   if (!hasEnvs) preflightWarnings.push('No environment image uploaded. Visual style settings will guide location continuity.');
+  if (hasAudio && providerKey !== 'gemini') {
+    preflightWarnings.push('The selected OpenAI / Anthropic analysis adapter receives audio metadata only, not the raw audio file. Use Gemini for raw audio analysis.');
+  }
+  if (project.assets.some((asset) => asset.category === 'video' && !(asset.extractedFrames?.length))) {
+    preflightWarnings.push('At least one video reference has no extracted keyframes. Its visual content cannot be analyzed until keyframe extraction succeeds.');
+  }
 
   const runAnalysis = async () => {
     setErrorMsg(null);

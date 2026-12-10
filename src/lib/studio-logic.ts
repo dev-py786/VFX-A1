@@ -16,7 +16,7 @@ import { CAMERA_MOVEMENT_CATALOG, SHOT_TYPE_CATALOG } from './presets';
 import { CINEMATIC_LOOK_CATALOG, CINEMATIC_LOOK_CATEGORIES } from './cinematic-look-catalog';
 
 /**
- * Re-indexes @imageN, @audioN, and @videoN tags strictly from real existing project assets
+ * Re-indexes @imageN, @aN, and @videoN tags strictly from real existing project assets
  * so deleting or reordering assets never leaves broken or stale reference numbers.
  */
 export function reassignAssetRefTags(assets: Asset[]): Asset[] {
@@ -30,7 +30,7 @@ export function reassignAssetRefTags(assets: Asset[]): Asset[] {
       return { ...asset, refTag };
     }
     if (asset.category === 'audio') {
-      const refTag = `@audio${audioCounter++}`;
+      const refTag = `@a${audioCounter++}`;
       return { ...asset, refTag };
     }
     const refTag = `@video${videoCounter++}`;
@@ -59,38 +59,87 @@ export function buildAssetReferences(assets: Asset[]): AssetReference[] {
 /**
  * Generates the mandatory Reference Mapping block placed at the very top of every Final Prompt.
  */
+export function getDefaultShotReferenceTags(assets: Asset[]): string[] {
+  const character = assets.find((asset) => asset.category === 'character');
+  const environment = assets.find((asset) => asset.category === 'environment');
+  return [character?.refTag, environment?.refTag].filter((tag): tag is string => Boolean(tag));
+}
+
+/** Keeps only real visual asset tags. Legacy shots without a selection get the primary character/environment pair. */
+export function resolveShotReferenceTags(shot: Pick<Shot, 'referenceTags'>, assets: Asset[]): string[] {
+  const validTags = new Set(assets.filter((asset) => asset.category !== 'audio').map((asset) => asset.refTag));
+  if (Array.isArray(shot.referenceTags)) {
+    return [...new Set(shot.referenceTags.filter((tag) => validTags.has(tag)))];
+  }
+  return getDefaultShotReferenceTags(assets);
+}
+
+export function formatShotReferenceAssignments(shots: Shot[], assets: Asset[]): string {
+  if (shots.length === 0) return 'SHOT-LEVEL REFERENCE BINDINGS:\nNo shot breakdown exists yet; apply the reference composition rules above.';
+  const assetsByTag = new Map(assets.map((asset) => [asset.refTag, asset]));
+  const lines = shots.map((shot) => {
+    const tags = resolveShotReferenceTags(shot, assets);
+    const details = tags.map((tag) => {
+      const asset = assetsByTag.get(tag);
+      return asset ? `${tag} [${asset.category.toUpperCase()}: ${asset.roleLabel || asset.name}]` : tag;
+    });
+    return `Shot #${shot.shotNumber}: ${details.length ? details.join(' + ') : 'No visual reference selected'} — ${shot.subjectAndPerformance}`;
+  });
+  return 'SHOT-LEVEL REFERENCE BINDINGS:\n' + lines.join('\n');
+}
+
+/**
+ * Builds an explicit per-file reference index. Character and environment images
+ * share one image counter in upload order; audio and video use separate namespaces.
+ */
 export function formatReferenceMappingText(assets: Asset[]): string {
   if (assets.length === 0) {
-    return 'No project assets attached yet. Upload audio, character, or environment files to bind real @imageN / @audioN references.';
+    return 'No project assets attached yet. Upload character/environment images, an audio track, or an optional video reference.';
   }
-
-  const chars = assets.filter((a) => a.category === 'character');
-  const envs = assets.filter((a) => a.category === 'environment');
-  const audios = assets.filter((a) => a.category === 'audio');
-  const videos = assets.filter((a) => a.category === 'video');
 
   const lines: string[] = [];
-  if (chars.length > 0) {
-    lines.push(
-      `${chars.map((a) => a.refTag).join(', ')} = Character Identity ${chars.length > 1 ? 'References' : 'Reference'} (${chars.map((c) => `${c.refTag}: ${c.roleLabel || c.name}`).join('; ')})`,
-    );
-  }
-  if (envs.length > 0) {
-    lines.push(
-      `${envs.map((a) => a.refTag).join(', ')} = Environment ${envs.length > 1 ? 'References' : 'Reference'} (${envs.map((e) => `${e.refTag}: ${e.roleLabel || e.name}`).join('; ')})`,
-    );
+  const images = assets.filter((asset) => asset.category === 'character' || asset.category === 'environment');
+  const audios = assets.filter((asset) => asset.category === 'audio');
+  const videos = assets.filter((asset) => asset.category === 'video');
+
+  if (images.length > 0) {
+    lines.push('IMAGE REFERENCE INDEX (one shared sequence in upload order):');
+    for (const asset of images) {
+      const guidance = asset.category === 'character'
+        ? [
+            asset.characterGuidance?.face && `face: ${asset.characterGuidance.face}`,
+            asset.characterGuidance?.hair && `hair: ${asset.characterGuidance.hair}`,
+            asset.characterGuidance?.clothing && `wardrobe: ${asset.characterGuidance.clothing}`,
+            asset.characterGuidance?.accessories && `accessories: ${asset.characterGuidance.accessories}`,
+            asset.characterGuidance?.fixedIdentityTraits && `identity: ${asset.characterGuidance.fixedIdentityTraits}`,
+          ].filter(Boolean).join('; ')
+        : [
+            asset.environmentGuidance?.spaceType,
+            asset.environmentGuidance?.timeOfDay,
+            asset.environmentGuidance?.weather,
+            asset.environmentGuidance?.lighting,
+            asset.environmentGuidance?.keyElements,
+          ].filter(Boolean).join('; ');
+      lines.push(`- ${asset.refTag} [${asset.category.toUpperCase()}] ${asset.name} | Role: ${asset.roleLabel || 'Unspecified'}${asset.description ? ` | Description: ${asset.description}` : ''}${guidance ? ` | Guidance: ${guidance}` : ''}`);
+    }
   }
   if (audios.length > 0) {
-    lines.push(
-      `${audios.map((a) => a.refTag).join(', ')} = Original Music Reference (${audios.map((a) => a.name).join(', ')})`,
-    );
+    lines.push('AUDIO REFERENCES:');
+    for (const asset of audios) lines.push(`- ${asset.refTag} [ORIGINAL MUSIC] ${asset.name}`);
   }
   if (videos.length > 0) {
-    lines.push(
-      `${videos.map((a) => a.refTag).join(', ')} = ${videos.map((v) => `${v.videoUsage || 'Cinematic Style Reference'} (${v.name})`).join('; ')} — visual style only, never replace original music`,
-    );
+    lines.push('VIDEO REFERENCES:');
+    for (const asset of videos) lines.push(`- ${asset.refTag} [VIDEO STYLE ONLY] ${asset.name} | Usage: ${asset.videoUsage || 'Cinematography Style'}`);
   }
 
+  lines.push(
+    'REFERENCE COMPOSITION RULES:',
+    '- Character tags identify the performer/subject. Environment tags identify the actual location or background.',
+    '- When a shot places a referenced character inside a referenced environment, bind BOTH exact image tags together in that shot (for example: @image1 as the character + @image4 as the background).',
+    '- Never use an environment image as the character identity source, and never leave a requested character/location pairing implicit or generic.',
+    '- Use @aN only for the original music track. Use @videoN only for cinematography, motion, mood, or edit-style guidance; video must never replace the music.',
+    '- Do not invent, renumber, or alter any reference tag. Only use tags listed in this index.',
+  );
   return lines.join('\n');
 }
 
@@ -480,7 +529,7 @@ export function assembleFinalPrompt(
       ? project.shots
           .map(
             (s) =>
-              `[${s.startSec}s-${s.endSec}s | ${getShotTypeLabel(s.shotType)} | ${getMovementLabel(s.movement)}] ${s.subjectAndPerformance} (${s.transition})`,
+              `[${s.startSec}s-${s.endSec}s | ${getShotTypeLabel(s.shotType)} | ${getMovementLabel(s.movement)} | Refs: ${resolveShotReferenceTags(s, project.assets).join(' + ') || 'none'}] ${s.subjectAndPerformance} (${s.transition})`,
           )
           .join('\n')
       : 'Single cohesive continuous cinematic performance sequence.';
@@ -505,6 +554,12 @@ export function assembleFinalPrompt(
     `PERFORMANCE & LIP SYNC:\n${perfText}\n${lipSync}`,
   ];
 
+  if (project.shots.length > 0) {
+    sections.push(formatShotReferenceAssignments(project.shots, project.assets));
+  } else {
+    sections.push('SHOT-LEVEL REFERENCE BINDINGS:\nFor every shot, pair the exact character image tag with the selected environment/background image tag when both are used.');
+  }
+
   if (videos.length > 0) {
     sections.push(
       `VISUAL STYLE REFERENCE NOTE:\nUse ${videos.map((v) => v.refTag).join(', ')} strictly for ${videos.map((v) => v.videoUsage || 'cinematic pacing').join(', ')}; keep ${audios[0]?.refTag ?? 'original audio'} as the sole music source.`,
@@ -528,7 +583,7 @@ export function assembleFinalPrompt(
 
   let assembled = sections.join('\n\n');
   if (detailMode === 'short' && assembled.length > 900) {
-    assembled = sections.filter((section, index) => index < 5 || section.startsWith('CINEMATIC LOOK REQUIREMENTS:')).join('\n\n');
+    assembled = sections.filter((section, index) => index < 5 || section.startsWith('CINEMATIC LOOK REQUIREMENTS:') || section.startsWith('SHOT-LEVEL REFERENCE BINDINGS:')).join('\n\n');
   }
   return assembled;
 }
@@ -541,6 +596,7 @@ export function exportShotsToCsv(shots: Shot[]): string {
     'Duration (s)',
     'Shot Type',
     'Camera Movement',
+    'Reference Tags',
     'Subject & Performance',
     'Scene / Lighting / Framing',
     'Musical Motivation',
@@ -563,6 +619,7 @@ export function exportShotsToCsv(shots: Shot[]): string {
       s.durationSec,
       getShotTypeLabel(s.shotType),
       getMovementLabel(s.movement),
+      (s.referenceTags ?? []).join(' + '),
       s.subjectAndPerformance,
       s.sceneLightingFraming,
       s.musicalMotivation,

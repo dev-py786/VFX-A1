@@ -27,6 +27,7 @@ import {
   formatCinematicLookRequirements,
   getTargetDurationSec,
   normalizeShotsTimeline,
+  resolveShotReferenceTags,
 } from '../../lib/studio-logic';
 import { generatePromptsWithServer } from '../../services/studioApi';
 import { ShotPlannerPanel } from '../shot-planner/ShotPlannerPanel';
@@ -115,7 +116,11 @@ export function PromptOutputStep({
             targetDurationSec,
           );
 
-    const updatedProject: Project = { ...project, shots: defaultShots };
+    const boundShots = defaultShots.map((shot) => ({
+      ...shot,
+      referenceTags: resolveShotReferenceTags(shot, project.assets),
+    }));
+    const updatedProject: Project = { ...project, shots: boundShots };
     const assembled = assembleFinalPrompt(updatedProject, mode, targetModel);
     const neg = buildNegativePrompt(updatedProject);
     const refText = formatReferenceMappingText(project.assets);
@@ -549,6 +554,7 @@ export function PromptOutputStep({
           {activeTab === 'shots' && (
             <ShotPlannerPanel
               shots={project.shots}
+              assets={project.assets}
               targetDurationSec={targetDurationSec}
               onChangeShots={(nextShots) => onUpdateProject({ shots: nextShots })}
             />

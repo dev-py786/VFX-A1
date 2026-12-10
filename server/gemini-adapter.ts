@@ -91,7 +91,7 @@ Project Assets:
 ${assetManifest || 'No files attached.'}
 
 CRITICAL GROUNDING RULES:
-1. Reference tags (@imageN, @audioN, @videoN) MUST match the exact tags listed above.
+1. Reference tags (@imageN, @aN, @videoN) MUST match the exact tags listed above.
 2. For Character images: describe ONLY clearly visible face, hair, clothing, accessories, and marks. NEVER guess or invent unseen tattoos, clothing, or facial traits.
 3. For Audio: describe mood, vocal vs instrumental energy shifts, and pacing. Mark BPM or timestamps as "estimated" confidence unless mathematically verified from audio transients.
 4. For Video references: treat ONLY as visual cinematography/edit style—never confuse with the original music track.
@@ -217,6 +217,7 @@ const GeneratedShotSchema = z.object({
   sceneLightingFraming: z.string(),
   musicalMotivation: z.string(),
   transition: z.enum(['Hard Cut', 'Beat Cut', 'Match Cut', 'Cross Dissolve', 'Whip Pan', 'Flash Cut']),
+  referenceTags: z.array(z.string().min(1).max(32)).default([]),
 });
 
 export const GeneratedPromptBundleSchema = z.object({
@@ -234,7 +235,7 @@ export const GeneratedPromptBundleSchema = z.object({
         negativePrompt: z.string(),
       }),
     )
-    .min(3),
+    .length(4),
 });
 
 export async function runGeminiPromptAndShotGeneration(input: {
@@ -263,8 +264,9 @@ When PROJECT CONTEXT contains proCamera.enabled = true, use proCamera.durationSe
 CINEMATIC LOOK LIBRARY:\nWhen PROJECT CONTEXT contains cinematicLook.selectedItems, treat them as the user-approved visual look palette. Preserve every selected technique by name and intent in finalPrompt and all four variation prompts. Assign techniques only to contextually suitable shots; do not force every selected technique into every frame. When a selected technique is used in a shot, name it in that shot's sceneLightingFraming field. Selected lenses are alternatives across shots, never simultaneous lenses on one camera. Explicit shot-level camera settings and Pro Camera keyframes take precedence over general lens preferences. Do not silently substitute unselected techniques or create incompatible combinations. Maintain a coherent project-wide look.\n\nSTRICT TIMELINE & QUALITY RULES:
 1. Total duration of all shots MUST equal ${input.targetDurationSec} seconds, starting at 0s and ending at ${input.targetDurationSec}s with contiguous non-overlapping startSec/endSec.
 2. Output language for creative descriptions: ${input.outputLanguage}. Detail depth: ${input.detailMode}.
-3. Use ONLY real @imageN, @audioN, @videoN references listed in the Reference Mapping above.
-4. Use valid shotType IDs from: extreme-close-up, close-up, medium-close-up, medium-shot, medium-full-shot, full-shot, wide-shot, extreme-wide-shot, low-angle, high-angle, eye-level, birds-eye, worms-eye, side-profile, over-the-shoulder, pov, dutch-angle.
+3. Use ONLY real @imageN, @aN, @videoN references listed in the Reference Mapping above.
+4. Every shot MUST return a referenceTags array with the exact visual references used by that shot. When a performer is placed in an uploaded location, include BOTH matching tags together (for example ["@image1", "@image4"]). Character references control identity; environment references control the background/location. Never substitute one for the other.
+5. Use valid shotType IDs from: extreme-close-up, close-up, medium-close-up, medium-shot, medium-full-shot, full-shot, wide-shot, extreme-wide-shot, low-angle, high-angle, eye-level, birds-eye, worms-eye, side-profile, over-the-shoulder, pov, dutch-angle.
 5. Use valid movement IDs from: static, pan-left, pan-right, tilt-up, tilt-down, dolly-in, dolly-out, push-in, pull-back, tracking, orbit, rotation-360, crane-jib, pedestal-up, pedestal-down, handheld, gimbal, whip-pan, zoom-in, zoom-out, rack-focus, gimbal-tracking, handheld-shake, fpv-fly-through, low-angle-tracking, parallax-slide.
 6. Camera movement intent guide (preserve these distinctions when planning shots):
 - gimbal-tracking: smooth stabilized tracking glide; refined, premium cinematic movement.
@@ -318,6 +320,7 @@ ${input.projectSummaryJson}`;
                 sceneLightingFraming: { type: Type.STRING },
                 musicalMotivation: { type: Type.STRING },
                 transition: { type: Type.STRING },
+                referenceTags: { type: Type.ARRAY, items: { type: Type.STRING } },
               },
               required: [
                 'id',
@@ -331,6 +334,7 @@ ${input.projectSummaryJson}`;
                 'sceneLightingFraming',
                 'musicalMotivation',
                 'transition',
+                'referenceTags',
               ],
             },
           },

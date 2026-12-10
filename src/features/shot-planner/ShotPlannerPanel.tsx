@@ -11,6 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import type {
+  Asset,
   CameraMovementId,
   CutTransitionType,
   Shot,
@@ -19,6 +20,8 @@ import type {
 import { CAMERA_MOVEMENT_CATALOG, SHOT_TYPE_CATALOG } from '../../lib/presets';
 import {
   exportShotsToCsv,
+  getDefaultShotReferenceTags,
+  resolveShotReferenceTags,
   getMovementLabel,
   getShotTypeLabel,
   normalizeShotsTimeline,
@@ -29,11 +32,13 @@ import { useUiLanguage, translateUiText } from '../../lib/i18n';
 
 interface ShotPlannerPanelProps {
   shots: Shot[];
+  assets: Asset[];
   targetDurationSec: number;
   onChangeShots: (shots: Shot[]) => void;
 }
 
-export function ShotPlannerPanel({ shots, targetDurationSec, onChangeShots }: ShotPlannerPanelProps) {
+export function ShotPlannerPanel({ shots, assets, targetDurationSec, onChangeShots }: ShotPlannerPanelProps) {
+  const visualReferenceAssets = assets.filter((asset) => asset.category !== 'audio');
   const uiLanguage = useUiLanguage();
   const tx = (value: string) => translateUiText(uiLanguage, value);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -41,7 +46,8 @@ export function ShotPlannerPanel({ shots, targetDurationSec, onChangeShots }: Sh
   const validation = validateShotsTimeline(shots, targetDurationSec);
 
   const copyShotText = async (shot: Shot) => {
-    const text = `Shot #${shot.shotNumber} [${shot.startSec}s - ${shot.endSec}s | ${shot.durationSec}s]\nFraming: ${tx(getShotTypeLabel(shot.shotType))} · Movement: ${tx(getMovementLabel(shot.movement))}\nPerformance: ${shot.subjectAndPerformance}\nLighting & Scene: ${shot.sceneLightingFraming}\nMusical Cue: ${shot.musicalMotivation}\nTransition: ${shot.transition}`;
+    const referenceTags = resolveShotReferenceTags(shot, assets);
+    const text = `Shot #${shot.shotNumber} [${shot.startSec}s - ${shot.endSec}s | ${shot.durationSec}s]\nReferences: ${referenceTags.join(' + ') || 'None'}\nFraming: ${tx(getShotTypeLabel(shot.shotType))} · Movement: ${tx(getMovementLabel(shot.movement))}\nPerformance: ${shot.subjectAndPerformance}\nLighting & Scene: ${shot.sceneLightingFraming}\nMusical Cue: ${shot.musicalMotivation}\nTransition: ${shot.transition}`;
     await navigator.clipboard.writeText(text);
     setCopiedId(shot.id);
     setTimeout(() => setCopiedId(null), 1500);
@@ -61,6 +67,7 @@ export function ShotPlannerPanel({ shots, targetDurationSec, onChangeShots }: Sh
       sceneLightingFraming: 'Cohesive key light matching project mood.',
       musicalMotivation: 'Phrase transition',
       transition: 'Beat Cut',
+      referenceTags: getDefaultShotReferenceTags(assets),
     };
     onChangeShots(normalizeShotsTimeline([...shots, newShot], targetDurationSec));
   };
@@ -247,6 +254,36 @@ export function ShotPlannerPanel({ shots, targetDurationSec, onChangeShots }: Sh
                   </button>
                 </div>
               </div>
+
+              {visualReferenceAssets.length > 0 && (
+                <div className="rounded-lg border border-violet-500/20 bg-violet-500/5 p-3 space-y-2">
+                  <div className="text-[11px] font-semibold text-slate-700 dark:text-zinc-200">{tx("Visual references used by this shot")}</div>
+                  <div className="flex flex-wrap gap-2">
+                    {visualReferenceAssets.map((asset) => {
+                      const selectedRefs = resolveShotReferenceTags(shot, assets);
+                      const checked = selectedRefs.includes(asset.refTag);
+                      return (
+                        <label key={asset.id} className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 dark:border-white/10 bg-white/70 dark:bg-black/20 px-2 py-1 text-[11px] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(event) => {
+                              const nextRefs = event.target.checked
+                                ? [...selectedRefs, asset.refTag]
+                                : selectedRefs.filter((tag) => tag !== asset.refTag);
+                              updateShot(shot.id, { referenceTags: [...new Set(nextRefs)] });
+                            }}
+                            className="accent-violet-600"
+                          />
+                          <span className="font-mono-tabular font-semibold text-violet-600 dark:text-violet-300">{asset.refTag}</span>
+                          <span className="max-w-36 truncate text-slate-600 dark:text-zinc-300">{asset.roleLabel || asset.name}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <p className="text-[10px] text-slate-500 dark:text-zinc-400">{tx("Select both a character and a location when the performer should appear inside that environment.")}</p>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <label className="block">

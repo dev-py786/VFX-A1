@@ -277,6 +277,8 @@ export interface Shot {
   sceneLightingFraming: string;
   musicalMotivation: string;
   transition: CutTransitionType;
+  /** Exact uploaded visual asset tags used by this shot. Optional for legacy projects. */
+  referenceTags?: string[];
 }
 
 export type PromptDetailMode = 'short' | 'standard' | 'detailed';
