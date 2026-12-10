@@ -1,3 +1,4 @@
+import { CINEMATIC_LOOK_CATALOG } from '../lib/cinematic-look-catalog';
 import type {
   AnalysisResult,
   ApiConnectionMetadata,
@@ -240,6 +241,19 @@ export async function generatePromptsWithServer(
       ? { shots: project.cameraScene.shots, activeShotId: project.cameraScene.activeShotId }
       : null,
     proCamera: project.proCamera ?? null,
+    cinematicLook: {
+      version: 1,
+      selectedItemIds: project.cinematicLook?.selectedItemIds ?? [],
+      selectedItems: CINEMATIC_LOOK_CATALOG
+        .filter((item) => (project.cinematicLook?.selectedItemIds ?? []).includes(item.id))
+        .map(({ id, category, name, descriptionEn, useCaseEn }) => ({ id, category, name, description: descriptionEn, useCase: useCaseEn })),
+      applicationRules: [
+        'Apply selected techniques only to contextually suitable shots; do not force all selections into every frame.',
+        'Treat selected lenses as alternatives across shots, never as simultaneous lenses.',
+        'Respect explicit shot-level camera settings and Pro Camera Timeline keyframes over general lens preferences.',
+        'Do not silently substitute unselected techniques; maintain project-wide visual continuity.'
+      ]
+    },
     performanceDirection: project.performanceDirection,
     analysisSummary: {
       character: project.analysis.characterFindings.map((f) => `${f.label}: ${f.value}`),

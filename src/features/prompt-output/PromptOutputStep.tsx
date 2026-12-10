@@ -24,6 +24,7 @@ import {
   assembleFinalPrompt,
   buildNegativePrompt,
   formatReferenceMappingText,
+  formatCinematicLookRequirements,
   getTargetDurationSec,
   normalizeShotsTimeline,
 } from '../../lib/studio-logic';
@@ -118,6 +119,10 @@ export function PromptOutputStep({
     const assembled = assembleFinalPrompt(updatedProject, mode, targetModel);
     const neg = buildNegativePrompt(updatedProject);
     const refText = formatReferenceMappingText(project.assets);
+    const cinematicLookBlock = formatCinematicLookRequirements(project.cinematicLook);
+    const withCinematicLook = (text: string) => cinematicLookBlock && !text.includes(cinematicLookBlock)
+      ? text + '\n\n' + cinematicLookBlock
+      : text;
 
     const deterministicVariations: PromptVariation[] = [
       {
@@ -125,7 +130,7 @@ export function PromptOutputStep({
         styleName: 'Dynamic',
         title: 'Dynamic Beat-Synced Cut',
         rationale: 'Pushes rhythmic camera motion and tighter vocal reframing on musical transitions.',
-        promptText: `${refText}\n\n[DYNAMIC APPROACH] ${assembled.replace(refText, '').trim()} Emphasize kinetic beat-locked transitions and energetic performance phrasing.`,
+        promptText: withCinematicLook(`${refText}\n\n[DYNAMIC APPROACH] ${assembled.replace(refText, '').trim()} Emphasize kinetic beat-locked transitions and energetic performance phrasing.`),
         negativePrompt: neg,
       },
       {
@@ -133,7 +138,7 @@ export function PromptOutputStep({
         styleName: 'Minimal',
         title: 'Minimal Restrained Frame',
         rationale: 'Minimizes camera movement so lighting contrast and vocal intimacy carry the sequence.',
-        promptText: `${refText}\n\n[MINIMAL APPROACH] Hold deliberate, unhurried framing with subtle push-in only, preserving calm silhouette and lighting continuity.`,
+        promptText: withCinematicLook(`${refText}\n\n[MINIMAL APPROACH] Hold deliberate, unhurried framing with subtle push-in only, preserving calm silhouette and lighting continuity.`),
         negativePrompt: neg,
       },
       {
@@ -141,7 +146,7 @@ export function PromptOutputStep({
         styleName: 'Emotional',
         title: 'Emotional Close-Up Focus',
         rationale: 'Centers on eye contact, breath cadence, and shallow portrait depth of field.',
-        promptText: `${refText}\n\n[EMOTIONAL APPROACH] Prioritize shallow portrait depth of field, intimate eye-line, and expressive facial nuance anchored to the original vocal.`,
+        promptText: withCinematicLook(`${refText}\n\n[EMOTIONAL APPROACH] Prioritize shallow portrait depth of field, intimate eye-line, and expressive facial nuance anchored to the original vocal.`),
         negativePrompt: neg,
       },
       {
@@ -149,7 +154,7 @@ export function PromptOutputStep({
         styleName: 'Performance-Focused',
         title: 'Stage & Lip-Sync Performance',
         rationale: 'Maximizes full vocal clarity, unobstructed mouth framing, and expressive hand choreography.',
-        promptText: `${refText}\n\n[PERFORMANCE APPROACH] Keep lead performer front-and-center with rhythmic hand gestures and strict mouth visibility for vocal synchronization.`,
+        promptText: withCinematicLook(`${refText}\n\n[PERFORMANCE APPROACH] Keep lead performer front-and-center with rhythmic hand gestures and strict mouth visibility for vocal synchronization.`),
         negativePrompt: neg,
       },
     ];
@@ -160,7 +165,7 @@ export function PromptOutputStep({
       activePromptDraft: {
         detailMode: mode,
         referenceMappingText: refText,
-        finalPrompt: assembled,
+        finalPrompt: withCinematicLook(assembled),
         negativePrompt: neg,
         variations: deterministicVariations,
       },
@@ -175,15 +180,19 @@ export function PromptOutputStep({
 
     try {
       const res = await generatePromptsWithServer(project, draft.detailMode, providerKey, modelName, controller.signal);
+      const cinematicLookBlock = formatCinematicLookRequirements(project.cinematicLook);
+      const withCinematicLook = (text: string) => cinematicLookBlock && !text.includes(cinematicLookBlock)
+        ? text + '\n\n' + cinematicLookBlock
+        : text;
       onUpdateProject({
         shots: res.shots,
         status: 'Ready',
         activePromptDraft: {
           detailMode: draft.detailMode,
           referenceMappingText: formatReferenceMappingText(project.assets),
-          finalPrompt: res.finalPrompt,
+          finalPrompt: withCinematicLook(res.finalPrompt),
           negativePrompt: res.negativePrompt,
-          variations: res.variations,
+          variations: res.variations.map((variation) => ({ ...variation, promptText: withCinematicLook(variation.promptText) })),
         },
       });
     } catch (err) {

@@ -3,6 +3,7 @@ import type {
   Asset,
   AssetReference,
   CameraMovementId,
+  CinematicLookConfig,
   Project,
   ProjectSettings,
   ProCameraConfig,
@@ -12,6 +13,7 @@ import type {
   Shot,
 } from '../types/studio';
 import { CAMERA_MOVEMENT_CATALOG, SHOT_TYPE_CATALOG } from './presets';
+import { CINEMATIC_LOOK_CATALOG, CINEMATIC_LOOK_CATEGORIES } from './cinematic-look-catalog';
 
 /**
  * Re-indexes @imageN, @audioN, and @videoN tags strictly from real existing project assets
@@ -356,6 +358,30 @@ export function buildNegativePrompt(project: Project): string {
   return [...baseItems, ...userExtra].join(', ');
 }
 
+
+/** Deterministic authoritative look block shared by AI and local prompt assembly. */
+export function formatCinematicLookRequirements(config?: CinematicLookConfig): string {
+  const ids = Array.isArray(config?.selectedItemIds) ? [...new Set(config.selectedItemIds)] : [];
+  const selected = CINEMATIC_LOOK_CATALOG.filter((item) => ids.includes(item.id));
+  if (selected.length === 0) return '';
+  const groups = CINEMATIC_LOOK_CATEGORIES.map((category) => {
+    const items = selected.filter((item) => item.category === category.id);
+    if (!items.length) return '';
+    return category.label.toUpperCase() + ':\n' + items.map((item) =>
+      '- ' + item.name + ': ' + item.descriptionEn + ' ' + item.useCaseEn
+    ).join('\n');
+  }).filter(Boolean);
+  const rules = [
+    'Treat selected techniques as the user-approved visual look palette and preserve their names and intent in the final prompt.',
+    'Distribute techniques only to shots where their visual conditions and subject matter make sense; do not force every selection into every frame.',
+    'Selected lenses are alternatives for different shots, never simultaneous lenses on one camera.',
+    'Explicit shot-level camera settings and Pro Camera Timeline keyframes take precedence over general lens preferences.',
+    'Do not silently replace selected techniques with unselected techniques. Avoid muddy combinations and preserve visual continuity.',
+    'Maintain a coherent project-wide look while allowing shot-specific variation.'
+  ];
+  return 'CINEMATIC LOOK REQUIREMENTS:\n' + groups.join('\n\n') + '\n\nAPPLICATION RULES:\n' + rules.map((rule) => '- ' + rule).join('\n');
+}
+
 export function assembleFinalPrompt(
   project: Project,
   detailMode: PromptDetailMode,
@@ -474,6 +500,7 @@ export function assembleFinalPrompt(
     `CHARACTER IDENTITY:\n${charBlock}`,
     `ENVIRONMENT & CONTINUITY:\n${envBlock}`,
     `CAMERA & LENS DIRECTION:\nShot Types: ${shotLabels} · Camera Movement: ${movementLabels} · Framing: ${cam.framing} (${cam.headroom} headroom) · Depth of Field: ${cam.depthOfField} · Lens Feel: ${cam.lensFeel}${proCameraTimeline ? '\n\n' + proCameraTimeline : ''}`,
+    formatCinematicLookRequirements(project.cinematicLook),
     `3D CAMERA SCENE & LENS SETUPS:\n${sceneCameraSetups}\n${sceneReferenceNote}`,
     `PERFORMANCE & LIP SYNC:\n${perfText}\n${lipSync}`,
   ];
@@ -501,7 +528,7 @@ export function assembleFinalPrompt(
 
   let assembled = sections.join('\n\n');
   if (detailMode === 'short' && assembled.length > 900) {
-    assembled = sections.slice(0, 5).join('\n\n');
+    assembled = sections.filter((section, index) => index < 5 || section.startsWith('CINEMATIC LOOK REQUIREMENTS:')).join('\n\n');
   }
   return assembled;
 }
