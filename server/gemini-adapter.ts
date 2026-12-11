@@ -22,7 +22,7 @@ function isGeminiOverloaded(error: unknown): boolean {
   };
   const parts = [value.message, value.status, value.code, value.error?.message, value.error?.status, value.error?.code];
   const detail = parts.map((part) => part == null ? '' : String(part)).join(' ');
-  return /\\b503\\b|UNAVAILABLE|SERVICE[_\s-]*UNAVAILABLE|high demand|temporarily overloaded/i.test(detail);
+  return /\b503\b|UNAVAILABLE|SERVICE[_\s-]*UNAVAILABLE|high demand|temporarily overloaded/i.test(detail);
 }
 
 function waitForRetry(delayMs: number): Promise<void> {
