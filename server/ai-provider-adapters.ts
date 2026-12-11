@@ -315,7 +315,8 @@ const AgentTurnSchema = z.object({
 export async function runProviderAgentTurn(provider: NativeAiProvider, input: AgentTurnInput) {
   const prompt = buildAgentPrompt(input);
   if (provider === 'gemini') {
-    return runGeminiAgentTurn({ modelName: input.modelName, prompt });
+    const result = await runGeminiAgentTurn({ modelName: input.modelName, prompt });
+    return { ...result, actions: input.finalizeOnly ? [] : result.actions };
   }
 
   const model = input.modelName && input.modelName.trim()
