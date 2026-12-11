@@ -2,7 +2,32 @@ import { GoogleGenAI, Type } from '@google/genai';
 import { z } from 'zod';
 import { getStoredSecret } from './secret-vault.ts';
 
-const ALLOWED_GEMINI_MODELS = new Set(['gemini-4-hydrogen', 'gemini-3.1-flash-lite']);
+const ALLOWED_GEMINI_MODELS = new Set([
+  'gemini-4-hydrogen',
+  'gemini-3.8-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
+]);
+
+const GEMINI_AGENT_OVERLOAD_FALLBACK = 'gemini-3.5-flash-lite';
+const GEMINI_AGENT_RETRY_DELAYS_MS = [1000, 2500];
+
+function isGeminiOverloaded(error: unknown): boolean {
+  if (!error || typeof error !== 'object') {
+    return /\\b503\\b|UNAVAILABLE|high demand|temporarily overloaded/i.test(String(error ?? ''));
+  }
+  const value = error as {
+    message?: unknown; status?: unknown; code?: unknown;
+    error?: { message?: unknown; status?: unknown; code?: unknown };
+  };
+  const parts = [value.message, value.status, value.code, value.error?.message, value.error?.status, value.error?.code];
+  const detail = parts.map((part) => part == null ? '' : String(part)).join(' ');
+  return /\\b503\\b|UNAVAILABLE|SERVICE[_\\s-]*UNAVAILABLE|high demand|temporarily overloaded/i.test(detail);
+}
+
+function waitForRetry(delayMs: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, delayMs));
+}
 
 function getSafeModelName(requested?: string): string {
   if (requested && ALLOWED_GEMINI_MODELS.has(requested)) {
@@ -400,37 +425,73 @@ ${input.projectSummaryJson}`;
 
 export async function runGeminiAgentTurn(input: { modelName?: string; prompt: string; timeoutMs?: number }) {
   const ai = createGeminiClient(input.timeoutMs);
-  const model = getSafeModelName(input.modelName);
+  const primaryModel = getSafeModelName(input.modelName);
+  const modelCandidates = primaryModel === GEMINI_AGENT_OVERLOAD_FALLBACK
+    ? [primaryModel]
+    : [primaryModel, GEMINI_AGENT_OVERLOAD_FALLBACK];
   const geminiPrompt = input.prompt + '\n\nGEMINI RESPONSE FORMAT OVERRIDE: Return actions as objects with exactly these keys: toolName (the exact allow-listed tool ID), summary (short explanation), and argumentsJson (a JSON-encoded string containing the arguments object). Do not use the generic arguments object field for Gemini.';
-  const response = await ai.models.generateContent({
-    model,
-    contents: [{ role: 'user', parts: [{ text: geminiPrompt }] }],
-    config: {
-      systemInstruction: 'You are the VFX Studio Agent. Follow system rules and the exact allow-listed tool catalog. Never invent tool IDs or claim a tool ran. Return only valid JSON.',
-      responseMimeType: 'application/json',
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          reply: { type: Type.STRING },
-          actions: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                toolName: { type: Type.STRING },
-                summary: { type: Type.STRING },
-                argumentsJson: { type: Type.STRING },
-              },
-              required: ['toolName', 'summary', 'argumentsJson'],
+
+  const responseConfig = {
+    systemInstruction: 'You are the VFX Studio Agent. Follow system rules and the exact allow-listed tool catalog. Never invent tool IDs or claim a tool ran. Return only valid JSON.',
+    responseMimeType: 'application/json',
+    responseSchema: {
+      type: Type.OBJECT,
+      properties: {
+        reply: { type: Type.STRING },
+        actions: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              toolName: { type: Type.STRING },
+              summary: { type: Type.STRING },
+              argumentsJson: { type: Type.STRING },
             },
+            required: ['toolName', 'summary', 'argumentsJson'],
           },
         },
-        required: ['reply', 'actions'],
       },
+      required: ['reply', 'actions'],
     },
-  });
+  };
 
-  const parsed = GeminiAgentTurnSchema.parse(JSON.parse((response.text ?? '{}').trim()));
+  let responseText = '';
+  let modelUsed = primaryModel;
+  let lastOverloadError: unknown;
+  let generated = false;
+
+  // Retry only transient 503/UNAVAILABLE overloads. Do not mask auth, quota or schema errors.
+  for (const candidateModel of modelCandidates) {
+    for (let attempt = 0; attempt <= GEMINI_AGENT_RETRY_DELAYS_MS.length; attempt += 1) {
+      try {
+        const response = await ai.models.generateContent({
+          model: candidateModel,
+          contents: [{ role: 'user', parts: [{ text: geminiPrompt }] }],
+          config: responseConfig,
+        });
+        responseText = (response.text ?? '{}').trim();
+        modelUsed = candidateModel;
+        generated = true;
+        break;
+      } catch (error) {
+        if (!isGeminiOverloaded(error)) throw error;
+        lastOverloadError = error;
+        const retryDelay = GEMINI_AGENT_RETRY_DELAYS_MS[attempt];
+        if (retryDelay !== undefined) await waitForRetry(retryDelay);
+      }
+    }
+    if (generated) break;
+  }
+
+  if (!generated) {
+    const details = lastOverloadError instanceof Error ? lastOverloadError.message : 'HTTP 503 UNAVAILABLE';
+    throw new Error(
+      'Gemini Agent models ' + modelCandidates.join(' → ') +
+      ' remained unavailable after exponential-backoff retries. Last error: ' + details,
+    );
+  }
+
+  const parsed = GeminiAgentTurnSchema.parse(JSON.parse(responseText));
   const allowed = new Set([
     'get_workspace_status', 'create_project', 'switch_project', 'rename_project', 'duplicate_project', 'toggle_project_archive', 'apply_template',
     'update_project_brief', 'update_project_settings', 'update_camera_direction', 'update_camera_scene',
@@ -449,5 +510,5 @@ export async function runGeminiAgentTurn(input: { modelName?: string; prompt: st
       return [];
     }
   });
-  return { modelUsed: model, reply: parsed.reply, actions };
+  return { modelUsed, reply: parsed.reply, actions };
 }

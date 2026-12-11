@@ -435,6 +435,10 @@ export function AgentWorkspace({
       }
 
       let finalReply = response.reply;
+      const requestedAgentModel = agentModel || modelName || 'gemini-4-hydrogen';
+      if (agentProvider === 'gemini' && response.modelUsed !== requestedAgentModel) {
+        finalReply += '\\n\\nℹ️ به‌دلیل شلوغی مدل اصلی (' + requestedAgentModel + ')، این پاسخ با مدل جایگزین ' + response.modelUsed + ' تولید شد.';
+      }
       if (actionResults.length > 0) {
         // A second, tool-free model pass reads actual tool results before confirming anything.
         const executionSummaryMessage: AgentChatMessage = {
