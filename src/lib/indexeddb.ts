@@ -4,6 +4,8 @@ import type {
   Project,
   TaskRoutingRule,
 } from '../types/studio';
+import type { AgentChatMessage, AgentSkill } from '../types/agent';
+import { DEFAULT_AGENT_SKILLS } from './agent-capabilities';
 import {
   DEFAULT_APP_SETTINGS,
   DEFAULT_CONNECTIONS,
@@ -274,6 +276,74 @@ export async function clearAllLocalStudioData(): Promise<void> {
     tx.objectStore(STORE_PROJECTS).clear();
     tx.objectStore(STORE_MEDIA).clear();
     tx.objectStore(STORE_META).clear();
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+
+export async function loadAgentSkills(): Promise<AgentSkill[]> {
+  try {
+    const db = await openStudioDb();
+    return await new Promise((resolve) => {
+      const tx = db.transaction(STORE_META, 'readonly');
+      const req = tx.objectStore(STORE_META).get('agent_skills');
+      req.onsuccess = () => {
+        const stored = req.result as AgentSkill[] | undefined;
+        if (!stored || stored.length === 0) {
+          resolve(DEFAULT_AGENT_SKILLS);
+          return;
+        }
+        // New built-in skills are merged into older local installations without
+        // overwriting the user's saved edits or custom skills.
+        const merged = DEFAULT_AGENT_SKILLS.map((base) => {
+          const existing = stored.find((skill) => skill.id === base.id);
+          return existing ? { ...base, ...existing, builtIn: true } : base;
+        });
+        resolve([
+          ...merged,
+          ...stored.filter((skill) => !DEFAULT_AGENT_SKILLS.some((base) => base.id === skill.id)),
+        ]);
+      };
+      req.onerror = () => resolve(DEFAULT_AGENT_SKILLS);
+    });
+  } catch {
+    return DEFAULT_AGENT_SKILLS;
+  }
+}
+
+export async function saveAgentSkills(skills: AgentSkill[]): Promise<void> {
+  const db = await openStudioDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE_META, 'readwrite');
+    tx.objectStore(STORE_META).put(skills.slice(0, 40), 'agent_skills');
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+export async function loadAgentSession(): Promise<AgentChatMessage[]> {
+  try {
+    const db = await openStudioDb();
+    return await new Promise((resolve) => {
+      const tx = db.transaction(STORE_META, 'readonly');
+      const req = tx.objectStore(STORE_META).get('agent_session');
+      req.onsuccess = () => {
+        const stored = req.result as AgentChatMessage[] | undefined;
+        resolve(Array.isArray(stored) ? stored.slice(-80) : []);
+      };
+      req.onerror = () => resolve([]);
+    });
+  } catch {
+    return [];
+  }
+}
+
+export async function saveAgentSession(messages: AgentChatMessage[]): Promise<void> {
+  const db = await openStudioDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE_META, 'readwrite');
+    tx.objectStore(STORE_META).put(messages.slice(-80), 'agent_session');
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
   });
