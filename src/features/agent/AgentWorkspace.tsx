@@ -420,10 +420,37 @@ export function AgentWorkspace({
         }
       }
 
+      let finalReply = response.reply;
+      if (actionResults.length > 0) {
+        // A second, tool-free model pass reads actual tool results before confirming anything.
+        const executionSummaryMessage: AgentChatMessage = {
+          id: makeId('tool-results'),
+          role: 'assistant',
+          content: 'Preliminary tool plan: ' + response.reply,
+          actions: actionResults,
+          createdAt: new Date().toISOString(),
+        };
+        try {
+          const finalized = await requestAgentTurn({
+            providerKey: agentProvider,
+            modelName: agentModel || undefined,
+            messages: [...nextMessages, executionSummaryMessage],
+            projectContext: buildProjectContext(workingProject, projects, models, connections, routing),
+            skills: workingSkills,
+            finalizeOnly: true,
+          });
+          finalReply = finalized.reply;
+        } catch {
+          const succeeded = actionResults.filter((item) => item.success).length;
+          const failed = actionResults.length - succeeded;
+          finalReply = 'نتیجه‌ی اجرای ابزارها: ' + succeeded + ' مورد موفق و ' + failed + ' مورد ناموفق. جزئیات هر ابزار در گزارش زیر آمده است.';
+        }
+      }
+
       const assistantMessage: AgentChatMessage = {
         id: makeId('assistant-message'),
         role: 'assistant',
-        content: response.reply,
+        content: finalReply,
         actions: actionResults.length > 0 ? actionResults : undefined,
         createdAt: new Date().toISOString(),
       };

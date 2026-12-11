@@ -7,6 +7,7 @@ export async function requestAgentTurn(input: {
   messages: AgentChatMessage[];
   projectContext: string;
   skills: AgentSkill[];
+  finalizeOnly?: boolean;
   signal?: AbortSignal;
 }): Promise<{ reply: string; actions: AgentToolAction[]; modelUsed: string }> {
   const response = await fetch('/api/ai/agent', {
@@ -16,6 +17,7 @@ export async function requestAgentTurn(input: {
     body: JSON.stringify({
       providerKey: input.providerKey,
       modelName: input.modelName,
+      finalizeOnly: Boolean(input.finalizeOnly),
       messages: input.messages.slice(-14).map((message) => ({
         role: message.role,
         content: [

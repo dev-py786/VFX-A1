@@ -465,6 +465,7 @@ const AgentRequestSchema = z.object({
     instructions: z.string().min(1).max(2500),
     toolIds: z.array(z.string().max(80)).max(24),
   })).max(12).default([]),
+  finalizeOnly: z.boolean().default(false),
 });
 
 app.post('/api/ai/agent', rateLimit(18, 60_000), async (req, res) => {

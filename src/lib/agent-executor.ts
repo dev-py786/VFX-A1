@@ -26,6 +26,7 @@ import {
 import {
   CINEMATIC_LOOK_CATALOG,
 } from './cinematic-look-catalog';
+import { AGENT_TOOL_CATALOG } from './agent-capabilities';
 import {
   formatReferenceMappingText,
   getTargetDurationSec,
@@ -464,7 +465,7 @@ export async function executeAgentAction(
         name: name.slice(0, 100),
         description: stringArg(args, 'description').slice(0, 500),
         instructions: instructions.slice(0, 2500),
-        toolIds: asStringArray(args.toolIds).slice(0, 24),
+        toolIds: [...new Set(asStringArray(args.toolIds).filter((id) => AGENT_TOOL_CATALOG.some((tool) => tool.id === id)))].slice(0, 24),
         enabled: true,
         builtIn: false,
         createdAt: new Date().toISOString(),
