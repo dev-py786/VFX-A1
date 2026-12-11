@@ -29,6 +29,15 @@ interface ServerRequestLog {
 
 const requestLogs: ServerRequestLog[] = [];
 
+function safeDiagnosticMessage(error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error ?? 'Unknown error');
+  return raw
+    .replace(/(?:sk-ant-[A-Za-z0-9_-]{12,}|sk-[A-Za-z0-9_-]{12,}|AIza[0-9A-Za-z_-]{20,})/g, '[redacted]')
+    .replace(/(?:api[_ -]?key|authorization|x-api-key)\\s*[:=]\\s*[^\\s,;]+/gi, '$1=[redacted]')
+    .replace(/[\\r\\n\\t]+/g, ' ')
+    .slice(0, 650);
+}
+
 function pushLog(entry: Omit<ServerRequestLog, 'id' | 'eventId' | 'timestamp'>) {
   const log: ServerRequestLog = {
     id: crypto.randomUUID(),
@@ -502,17 +511,21 @@ app.post('/api/ai/agent', rateLimit(18, 60_000), async (req, res) => {
       actions: out.actions,
     });
   } catch (error) {
+    const diagnostic = safeDiagnosticMessage(error);
+    const requestedModel = parsed.data.modelName?.trim() || '(provider default)';
+    const message = providerKey.toUpperCase() + ' Agent request failed using ' + requestedModel + ': ' + diagnostic;
     const log = pushLog({
-      providerName: providerKey + ' Agent Adapter',
+      providerName: providerKey + ' Agent Adapter (' + requestedModel + ')',
       taskType: 'ai_agent',
       durationMs: Date.now() - started,
       status: 'failed',
-      message: 'Agent response could not be validated or provider request failed.',
+      message,
     });
+    console.error('[VFX Agent ' + log.eventId + '] ' + message);
     res.status(502).json({
       ok: false,
       eventId: log.eventId,
-      message: 'Agent request failed (' + log.eventId + '). Check API Hub provider configuration and server logs.',
+      message: message + ' · Event: ' + log.eventId,
     });
   }
 });

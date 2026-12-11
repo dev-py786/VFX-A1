@@ -43,6 +43,31 @@ function responseError(provider: string, status: number): Error {
   return new Error(provider + ' API request failed with HTTP ' + status + '.');
 }
 
+async function detailedProviderResponseError(provider: string, response: Response): Promise<Error> {
+  let detail = '';
+  try {
+    const payload = await response.json() as {
+      error?: { message?: string; type?: string; code?: string };
+      message?: string;
+    };
+    const error = payload.error;
+    detail = [error?.code, error?.type, error?.message ?? payload.message]
+      .filter((part): part is string => typeof part === 'string' && part.trim().length > 0)
+      .join(' · ');
+  } catch {
+    // Do not surface arbitrary response bodies; provider error JSON is the only supported detail.
+  }
+
+  detail = detail
+    .replace(/(?:sk-ant-[A-Za-z0-9_-]{12,}|sk-[A-Za-z0-9_-]{12,}|AIza[0-9A-Za-z_-]{20,})/g, '[redacted]')
+    .replace(/api[_ -]?key\s*[:=]\s*[^\s,;]+/gi, 'API key=[redacted]')
+    .replace(/[\r\n\t]+/g, ' ')
+    .slice(0, 420);
+
+  const base = responseError(provider, response.status).message;
+  return new Error(detail ? base + ' Provider detail: ' + detail : base);
+}
+
 export async function testNativeProviderConnection(provider: NativeAiProvider, timeoutMs = 8000) {
   const apiKey = getProviderKey(provider);
   const started = Date.now();
@@ -127,11 +152,15 @@ async function requestProviderJson(
           max_output_tokens: maxOutputTokens,
         }),
       });
-      if (!response.ok) throw responseError('OpenAI', response.status);
-      const data = await response.json() as { output_text?: string; output?: Array<{ content?: Array<{ type?: string; text?: string }> }> };
+      if (!response.ok) throw await detailedProviderResponseError('OpenAI', response);
+      const data = await response.json() as { status?: string; incomplete_details?: { reason?: string }; output_text?: string; output?: Array<{ content?: Array<{ type?: string; text?: string; refusal?: string }> }> };
       const resultText = data.output_text ?? data.output?.flatMap((item) => item.content ?? [])
         .filter((part) => part.type === 'output_text').map((part) => part.text ?? '').join('\n');
-      if (!resultText) throw new Error('OpenAI returned an empty text response.');
+      if (!resultText) {
+        const refusal = data.output?.flatMap((item) => item.content ?? []).find((part) => part.type === 'refusal')?.refusal;
+        const reason = data.incomplete_details?.reason ?? data.status ?? 'empty response';
+        throw new Error('OpenAI returned no JSON text (response status: ' + reason + ').' + (refusal ? ' Refusal: ' + refusal.slice(0, 240) : ''));
+      }
       return extractJsonText(resultText);
     }
 
@@ -151,10 +180,11 @@ async function requestProviderJson(
         messages: [{ role: 'user', content }],
       }),
     });
-    if (!response.ok) throw responseError('Anthropic', response.status);
-    const data = await response.json() as { content?: Array<{ type?: string; text?: string }> };
+    if (!response.ok) throw await detailedProviderResponseError('Anthropic', response);
+    const data = await response.json() as { content?: Array<{ type?: string; text?: string }> ; stop_reason?: string };
     const resultText = data.content?.filter((part) => part.type === 'text').map((part) => part.text ?? '').join('\n') ?? '';
-    if (!resultText) throw new Error('Anthropic returned an empty text response.');
+    if (!resultText) throw new Error('Anthropic returned no text content (stop reason: ' + (data.stop_reason ?? 'unknown') + ').');
+    if (data.stop_reason === 'max_tokens') throw new Error('Anthropic stopped at the output-token limit before completing the Agent response. Increase the Agent output limit or shorten the project context.');
     return extractJsonText(resultText);
   } catch (error) {
     if (error instanceof Error && error.name === 'AbortError') throw new Error(PROVIDERS[provider].name + ' request timed out.');
