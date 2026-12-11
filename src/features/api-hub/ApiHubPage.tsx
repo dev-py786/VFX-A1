@@ -37,6 +37,7 @@ interface ApiHubPageProps {
   onUpdateConnections: (next: ApiConnectionMetadata[]) => void;
   onUpdateModels: (next: ProviderModel[]) => void;
   onUpdateRouting: (next: TaskRoutingRule[]) => void;
+  onProviderAvailabilityChange: () => Promise<void>;
 }
 
 type HubTab = 'overview' | 'wizard' | 'models' | 'routing' | 'logs';
@@ -49,6 +50,7 @@ export function ApiHubPage({
   onUpdateConnections,
   onUpdateModels,
   onUpdateRouting,
+  onProviderAvailabilityChange,
 }: ApiHubPageProps) {
   const uiLanguage = useUiLanguage();
   const tx = (value: string) => translateUiText(uiLanguage, value);
@@ -114,6 +116,7 @@ export function ApiHubPage({
       );
       onUpdateConnections(updated);
       await refreshHubStatus();
+      await onProviderAvailabilityChange();
     } catch (err) {
       setTestBanner({
         ok: false,
@@ -240,7 +243,10 @@ export function ApiHubPage({
         <p className="mt-1 text-slate-500 dark:text-zinc-400">{tx("OpenAI uses the Responses API and Anthropic uses the Messages API. These adapters pass text and images; raw music audio is currently sent only through Gemini.")}</p>
       </section>
 
-      <ApiCredentialsPanel role={role} onStatusChange={refreshHubStatus} />
+      <ApiCredentialsPanel role={role} onStatusChange={() => {
+        void refreshHubStatus();
+        void onProviderAvailabilityChange();
+      }} />
 
       {!isAdmin && (
         <div role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 flex items-center gap-2.5 text-xs text-amber-800 dark:text-amber-200">

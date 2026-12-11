@@ -82,6 +82,17 @@ export default function App() {
   const t = useMemo(() => getTranslations(appSettings.uiLanguage), [appSettings.uiLanguage]);
   const tx = (value: string) => translateUiText(appSettings.uiLanguage, value);
 
+  const refreshProviderAvailability = async () => {
+    try {
+      const health = await fetchServerHealth();
+      setProviderAvailability(health.providerAvailability ?? {
+        gemini: health.geminiConfigured, openai: false, anthropic: false,
+      });
+    } catch {
+      setProviderAvailability({ gemini: false, openai: false, anthropic: false });
+    }
+  };
+
   // Initial load from IndexedDB + server health
   useEffect(() => {
     let mounted = true;
@@ -845,6 +856,7 @@ export default function App() {
               onUpdateConnections={handleUpdateConnections}
               onUpdateModels={setModels}
               onUpdateRouting={handleUpdateRouting}
+              onProviderAvailabilityChange={refreshProviderAvailability}
             />
           )}
 

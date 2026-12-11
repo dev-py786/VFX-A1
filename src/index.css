@@ -367,3 +367,25 @@ body {
     padding: 0.75rem;
   }
 }
+
+
+/* Chat-first Agent layout: use the space available inside the app window. */
+.vfx-agent-workspace {
+  height: calc(100dvh - 7rem);
+  min-height: 420px;
+  max-height: 100%;
+}
+
+@media (max-height: 720px) {
+  .vfx-agent-workspace {
+    height: calc(100dvh - 5.5rem);
+    min-height: 340px;
+  }
+}
+
+@media (max-width: 640px) {
+  .vfx-agent-workspace {
+    height: calc(100dvh - 7.25rem);
+    min-height: 360px;
+  }
+}
