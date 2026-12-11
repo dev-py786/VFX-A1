@@ -5,18 +5,14 @@ import {
   Bot,
   BookOpen,
   CheckCircle2,
-  ChevronDown,
   ImagePlus,
   Loader2,
   MessageSquarePlus,
   Music2,
-  Paperclip,
   Plus,
   ShieldCheck,
-  Sparkles,
   Trash2,
   Video,
-  Wand2,
   X,
 } from 'lucide-react';
 import type { AgentChatMessage, AgentSkill, AgentActionResult } from '../../types/agent';
@@ -41,7 +37,6 @@ import { reassignAssetRefTags, formatReferenceMappingText } from '../../lib/stud
 import { TEMPLATES_CATALOG, SHOT_TYPE_CATALOG, CAMERA_MOVEMENT_CATALOG } from '../../lib/presets';
 import { CINEMATIC_LOOK_CATALOG } from '../../lib/cinematic-look-catalog';
 import { AGENT_TOOL_CATALOG, AGENT_TOOL_BY_ID } from '../../lib/agent-capabilities';
-import { useUiLanguage, translateUiText } from '../../lib/i18n';
 
 interface AgentWorkspaceProps {
   project: Project;
@@ -197,8 +192,6 @@ export function AgentWorkspace({
   onNavigateToStudioStep,
   onOpenApiHub,
 }: AgentWorkspaceProps) {
-  const uiLanguage = useUiLanguage();
-  const tx = (value: string) => translateUiText(uiLanguage, value);
   const [messages, setMessages] = useState<AgentChatMessage[]>([WELCOME_MESSAGE]);
   const [skills, setSkills] = useState<AgentSkill[]>([]);
   const [messageDraft, setMessageDraft] = useState('');
@@ -254,11 +247,9 @@ export function AgentWorkspace({
 
   const enabledSkills = useMemo(() => skills.filter((skill) => skill.enabled), [skills]);
   const availableAgentModels = useMemo(() => {
-    const matching = models.filter((item) => item.enabled && item.providerId.toLowerCase().includes(agentProvider));
+    const matching = models.filter((item) => item.enabled && item.id.toLowerCase().startsWith(agentProvider));
     return matching.length > 0 ? matching : [];
   }, [models, agentProvider]);
-  const selectedProjectTitle = project.name || 'پروژه‌ی بدون نام';
-
   const appendLocalAssistantMessage = (content: string) => {
     const message: AgentChatMessage = {
       id: makeId('agent-message'), role: 'assistant', content, createdAt: new Date().toISOString(),
@@ -417,6 +408,7 @@ export function AgentWorkspace({
             summary: action.summary || definition.label,
             success: result.success,
             result: result.summary,
+            data: result.data,
           });
         } catch (error) {
           actionResults.push({

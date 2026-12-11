@@ -400,9 +400,10 @@ ${input.projectSummaryJson}`;
 export async function runGeminiAgentTurn(input: { modelName?: string; prompt: string }) {
   const ai = createGeminiClient();
   const model = getSafeModelName(input.modelName);
+  const geminiPrompt = input.prompt + '\\n\\nGEMINI RESPONSE FORMAT OVERRIDE: Return actions as objects with exactly these keys: toolName (the exact allow-listed tool ID), summary (short explanation), and argumentsJson (a JSON-encoded string containing the arguments object). Do not use the generic arguments object field for Gemini.';
   const response = await ai.models.generateContent({
     model,
-    contents: [{ role: 'user', parts: [{ text: input.prompt }] }],
+    contents: [{ role: 'user', parts: [{ text: geminiPrompt }] }],
     config: {
       systemInstruction: 'You are the VFX Studio Agent. Follow system rules and the exact allow-listed tool catalog. Never invent tool IDs or claim a tool ran. Return only valid JSON.',
       responseMimeType: 'application/json',

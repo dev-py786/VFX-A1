@@ -5,6 +5,7 @@ export interface AgentActionResult {
   summary: string;
   success: boolean;
   result: string;
+  data?: unknown;
 }
 
 export interface AgentChatMessage {

@@ -16,7 +16,18 @@ export async function requestAgentTurn(input: {
     body: JSON.stringify({
       providerKey: input.providerKey,
       modelName: input.modelName,
-      messages: input.messages.slice(-14).map(({ role, content }) => ({ role, content: content.slice(0, 7000) })),
+      messages: input.messages.slice(-14).map((message) => ({
+        role: message.role,
+        content: [
+          message.content,
+          ...(message.actions?.length
+            ? ['Previous tool results: ' + message.actions.map((action) =>
+                action.tool + ' => ' + (action.success ? 'SUCCESS' : 'FAILED') + ': ' + action.result +
+                (action.data !== undefined ? ' | data=' + JSON.stringify(action.data).slice(0, 6500) : '')
+              ).join('\\n')]
+            : []),
+        ].join('\\n\\n').slice(0, 7000),
+      })),
       projectContext: input.projectContext.slice(0, 28000),
       skills: input.skills.filter((skill) => skill.enabled).slice(0, 12).map((skill) => ({
         name: skill.name.slice(0, 100),
