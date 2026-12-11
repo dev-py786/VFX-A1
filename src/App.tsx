@@ -418,9 +418,9 @@ export default function App() {
 
   return (
     <UiLanguageContext.Provider value={appSettings.uiLanguage}>
-    <div className="vfx-shell min-h-screen flex bg-slate-50 text-slate-900 dark:bg-[#090A0F] dark:text-zinc-100">
+    <div className="vfx-shell h-dvh min-h-[560px] w-full overflow-hidden flex bg-slate-50 text-slate-900 dark:bg-[#090A0F] dark:text-zinc-100">
       {/* Desktop Sidebar */}
-      <aside className="vfx-sidebar hidden lg:flex lg:w-64 lg:flex-col border-r border-slate-200 dark:border-white/10 bg-white dark:bg-[#0D0E14] shrink-0">
+      <aside className="vfx-sidebar hidden lg:flex lg:w-56 lg:flex-col h-full min-h-0 border-r border-slate-200 dark:border-white/10 bg-white dark:bg-[#0D0E14] shrink-0">
         <div className="px-5 py-4 border-b border-slate-200 dark:border-white/10 flex flex-col items-start gap-1">
           <img src="/vfx-logo.webp" alt="VFX" className="h-[66px] w-[88px] object-contain" />
           <div className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
@@ -428,25 +428,45 @@ export default function App() {
           </div>
         </div>
 
-        <nav aria-label={tx("Primary Sidebar Navigation")} className="flex-1 p-3 space-y-1">
-          {navItems.map((item) => {
-            const active = activePage === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActivePage(item.id)}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
-                  active
-                    ? 'bg-violet-600/15 text-violet-700 dark:text-violet-300 border border-violet-500/30'
-                    : 'text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-zinc-100 border border-transparent'
-                }`}
-              >
-                {item.icon}
-                <span>{item.label}</span>
+        <nav aria-label={tx("Primary Sidebar Navigation")} className="vfx-nav flex-1 min-h-0 overflow-y-auto p-3 space-y-2">
+          <details className="vfx-nav-group" open>
+            <summary>شروع و دستیار</summary>
+            {[navItems[0], navItems[1]].map((item) => (
+              <button key={item.id} type="button" onClick={() => setActivePage(item.id)} className={`vfx-nav-link ${activePage === item.id ? 'is-active' : ''}`}>
+                {item.icon}<span>{item.label}</span>
               </button>
-            );
-          })}
+            ))}
+          </details>
+          <details className="vfx-nav-group" open={activePage === 'studio'}>
+            <summary>استودیو و تولید</summary>
+            <button type="button" onClick={handleCreateNewProject} className={`vfx-nav-link ${activePage === 'studio' ? 'is-active' : ''}`}>
+              {navItems[2].icon}<span>{navItems[2].label}</span>
+            </button>
+            <details className="vfx-nav-subgroup">
+              <summary>مراحل استودیو</summary>
+              {studioSteps.map((step) => (
+                <button key={step.id} type="button" onClick={() => { setActivePage('studio'); setStudioStep(step.id); }} className={`vfx-nav-link vfx-nav-nested ${activePage === 'studio' && studioStep === step.id ? 'is-active' : ''}`}>
+                  <span className="vfx-nav-step">{step.num}</span><span>{step.label}</span>
+                </button>
+              ))}
+            </details>
+          </details>
+          <details className="vfx-nav-group" open={activePage === 'projects' || activePage === 'templates'}>
+            <summary>کتابخانه و پروژه‌ها</summary>
+            {[navItems[3], navItems[4]].map((item) => (
+              <button key={item.id} type="button" onClick={() => setActivePage(item.id)} className={`vfx-nav-link ${activePage === item.id ? 'is-active' : ''}`}>
+                {item.icon}<span>{item.label}</span>
+              </button>
+            ))}
+          </details>
+          <details className="vfx-nav-group" open={activePage === 'api-hub' || activePage === 'settings' || activePage === 'about'}>
+            <summary>تنظیمات و اتصال‌ها</summary>
+            {[navItems[5], navItems[6], navItems[7]].map((item) => (
+              <button key={item.id} type="button" onClick={() => setActivePage(item.id)} className={`vfx-nav-link ${activePage === item.id ? 'is-active' : ''}`}>
+                {item.icon}<span>{item.label}</span>
+              </button>
+            ))}
+          </details>
         </nav>
 
         <div className="p-4 border-t border-slate-200 dark:border-white/10 space-y-2.5">
@@ -486,25 +506,43 @@ export default function App() {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <nav aria-label={tx("Mobile Navigation")} className="flex-1 p-3 space-y-1">
-              {navItems.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    setActivePage(item.id);
-                    setMobileMenuOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-medium ${
-                    activePage === item.id
-                      ? 'bg-violet-600/15 text-violet-700 dark:text-violet-300'
-                      : 'text-slate-600 dark:text-zinc-400'
-                  }`}
-                >
-                  {item.icon}
-                  <span>{item.label}</span>
-                </button>
-              ))}
+            <nav aria-label={tx("Mobile Navigation")} className="vfx-nav flex-1 min-h-0 overflow-y-auto p-3 space-y-2">
+              <details className="vfx-nav-group" open>
+                <summary>شروع و دستیار</summary>
+                {[navItems[0], navItems[1]].map((item) => (
+                  <button key={item.id} type="button" onClick={() => { setActivePage(item.id); setMobileMenuOpen(false); }} className={`vfx-nav-link ${activePage === item.id ? 'is-active' : ''}`}>
+                    {item.icon}<span>{item.label}</span>
+                  </button>
+                ))}
+              </details>
+              <details className="vfx-nav-group">
+                <summary>استودیو و تولید</summary>
+                <button type="button" onClick={handleCreateNewProject} className="vfx-nav-link">{navItems[2].icon}<span>{navItems[2].label}</span></button>
+                <details className="vfx-nav-subgroup">
+                  <summary>مراحل استودیو</summary>
+                  {studioSteps.map((step) => (
+                    <button key={step.id} type="button" onClick={() => { setActivePage('studio'); setStudioStep(step.id); setMobileMenuOpen(false); }} className="vfx-nav-link vfx-nav-nested">
+                      <span className="vfx-nav-step">{step.num}</span><span>{step.label}</span>
+                    </button>
+                  ))}
+                </details>
+              </details>
+              <details className="vfx-nav-group">
+                <summary>کتابخانه و پروژه‌ها</summary>
+                {[navItems[3], navItems[4]].map((item) => (
+                  <button key={item.id} type="button" onClick={() => { setActivePage(item.id); setMobileMenuOpen(false); }} className="vfx-nav-link">
+                    {item.icon}<span>{item.label}</span>
+                  </button>
+                ))}
+              </details>
+              <details className="vfx-nav-group">
+                <summary>تنظیمات و اتصال‌ها</summary>
+                {[navItems[5], navItems[6], navItems[7]].map((item) => (
+                  <button key={item.id} type="button" onClick={() => { setActivePage(item.id); setMobileMenuOpen(false); }} className="vfx-nav-link">
+                    {item.icon}<span>{item.label}</span>
+                  </button>
+                ))}
+              </details>
             </nav>
             <div className="p-3 border-t border-slate-200 dark:border-white/10">
               <button
@@ -521,9 +559,9 @@ export default function App() {
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
         {/* Top Bar */}
-        <header className="vfx-topbar h-14 border-b border-slate-200 dark:border-white/10 bg-white/80 dark:bg-[#0D0E14]/90 px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
+        <header className="vfx-topbar h-14 shrink-0 border-b border-slate-200 dark:border-white/10 bg-white/80 dark:bg-[#0D0E14]/90 px-4 sm:px-6 flex items-center justify-between gap-4 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -566,7 +604,7 @@ export default function App() {
         </header>
 
         {/* Viewport Body */}
-        <main className="vfx-main flex-1 p-4 sm:p-6 lg:p-8 max-w-[1360px] w-full mx-auto space-y-6">
+        <main className="vfx-main flex-1 min-h-0 p-3 sm:p-4 lg:p-4 max-w-none w-full mx-auto space-y-4 overflow-y-auto overflow-x-hidden">
           {activePage === 'home' && (
             <StartPage
               projects={projects}
@@ -609,11 +647,11 @@ export default function App() {
           )}
 
           {activePage === 'studio' && (
-            <div className="vfx-studio-workspace space-y-6">
+            <div className="vfx-studio-workspace h-full min-h-0 flex flex-col gap-3 overflow-hidden">
               {/* Studio Header & Stepper */}
-              <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h1 className="text-2xl font-semibold text-slate-900 dark:text-zinc-100">
+                  <h1 className="text-lg font-semibold text-slate-900 dark:text-zinc-100">
                     {activeProject.name || 'Untitled Music Video'}
                   </h1>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-zinc-400 font-mono-tabular">
@@ -649,34 +687,28 @@ export default function App() {
                 </div>
               </div>
 
-              {/* 5-Step Guided Progress Bar */}
-              <nav
-                aria-label={tx("Studio Workflow Steps")}
-                className="vfx-stepper grid grid-cols-2 sm:grid-cols-5 gap-2"
-              >
-                {studioSteps.map((st) => {
-                  const active = studioStep === st.id;
-                  return (
-                    <button
-                      key={st.id}
-                      type="button"
-                      aria-current={active ? 'step' : undefined}
-                      onClick={() => setStudioStep(st.id)}
-                      className={`vfx-step-card px-3 py-2.5 rounded-xl border text-left transition-all ${
-                        active
-                          ? 'border-violet-500 bg-violet-600/15 text-slate-900 dark:text-white shadow-[0_0_18px_rgba(124,58,237,0.18)]'
-                          : 'border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] text-slate-600 dark:text-zinc-400 hover:border-violet-400/50'
-                      }`}
-                    >
-                      <div className="text-[11px] font-mono-tabular text-violet-600 dark:text-violet-400">
-                        {st.num}
-                      </div>
-                      <div className="text-xs font-semibold truncate">{st.label}</div>
-                    </button>
-                  );
-                })}
-              </nav>
+              <div className="vfx-stepper shrink-0 flex items-center justify-between gap-3">
+                <details className="vfx-step-dropdown">
+                  <summary>
+                    <span className="vfx-step-count">{String(currentStepIdx + 1).padStart(2, '0')} / 05</span>
+                    <span className="min-w-0 truncate">{studioSteps[currentStepIdx]?.label}</span>
+                    <span className="vfx-chevron">⌄</span>
+                  </summary>
+                  <div className="vfx-step-menu">
+                    {studioSteps.map((step) => (
+                      <button key={step.id} type="button" aria-current={studioStep === step.id ? 'step' : undefined} onClick={() => setStudioStep(step.id)}>
+                        <span>{step.num}</span><span>{step.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </details>
+                <div className="vfx-step-progress" aria-label={`مرحله ${currentStepIdx + 1} از ۵`}>
+                  <div style={{ width: `${((currentStepIdx + 1) / studioSteps.length) * 100}%` }} />
+                </div>
+                <span className="vfx-step-total">۵ مرحله</span>
+              </div>
 
+              <div className="vfx-studio-stage flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1">
               {/* Step A: Project Details */}
               {studioStep === 'details' && (
                 <section className="vfx-panel rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] p-6 space-y-5">
@@ -810,6 +842,7 @@ export default function App() {
                 >
                   {t.nextStep}
                 </button>
+              </div>
               </div>
             </div>
           )}
