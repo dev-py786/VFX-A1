@@ -480,8 +480,8 @@ export function AgentWorkspace({
     : models.filter((item) => item.enabled).slice(0, 8);
 
   return (
-    <div className="mx-auto flex h-full min-h-0 w-full max-w-none flex-col gap-3 overflow-hidden">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-violet-500/30 bg-violet-500/10 text-violet-300">
             <Bot className="h-6 w-6" />
@@ -506,8 +506,8 @@ export function AgentWorkspace({
         </div>
       </div>
 
-      <div className="grid flex-1 min-h-0 gap-3 lg:grid-cols-[minmax(0,1fr)_260px]">
-        <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#0F0D17]">
+      <div className="grid min-h-[640px] gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <section className="flex min-h-[640px] min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#0F0D17]">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-white/10 sm:px-5">
             <div className="min-w-0">
               <div className="text-xs font-semibold text-slate-900 dark:text-zinc-100">پروژه‌ی فعال</div>
@@ -561,7 +561,7 @@ export function AgentWorkspace({
             </div>
           )}
 
-          <div className="flex-1 min-h-0 space-y-4 overflow-y-auto overscroll-contain px-4 py-3 sm:px-5">
+          <div className="flex-1 space-y-5 overflow-y-auto px-4 py-5 sm:px-5">
             {loadingLocal && (
               <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-zinc-400"><Loader2 className="h-4 w-4 animate-spin" /> بارگذاری Skillها و گفت‌وگوی قبلی...</div>
             )}
@@ -649,14 +649,13 @@ export function AgentWorkspace({
           </form>
         </section>
 
-        <aside className="vfx-agent-rail min-h-0 overflow-y-auto space-y-2">
-          <details className="vfx-agent-accordion rounded-xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#11101A]" open>
-            <summary><span>مهارت‌های فعال</span><span className="vfx-accordion-count">{enabledSkills.length}</span></summary>
-            <div className="p-3">
-              <div className="flex justify-end">
-                <button type="button" onClick={() => setSkillsOpen((value) => !value)} className="text-[11px] font-semibold text-violet-600 dark:text-violet-300">{skillsOpen ? 'بستن مدیریت' : 'مدیریت Skillها'}</button>
-              </div>
-              <p className="mt-1 text-[11px] leading-5 text-slate-500 dark:text-zinc-400">Skillها به Agent تخصص و روش کار می‌دهند؛ ابزارهای مجاز برنامه را تغییر نمی‌دهند.</p>
+        <aside className="space-y-4">
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-[#11101A]">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">مهارت‌های فعال</h2>
+              <button type="button" onClick={() => setSkillsOpen((value) => !value)} className="text-[11px] font-semibold text-violet-600 dark:text-violet-300">{skillsOpen ? 'بستن' : 'مدیریت'}</button>
+            </div>
+            <p className="mt-1 text-[11px] leading-5 text-slate-500 dark:text-zinc-400">Skillها به Agent تخصص و روش کار می‌دهند؛ ابزارهای مجاز برنامه را تغییر نمی‌دهند.</p>
             <div className="mt-3 space-y-2">
               {skills.filter((skill) => skill.enabled).map((skill) => (
                 <div key={skill.id} className="rounded-lg border border-violet-500/15 bg-violet-500/5 px-3 py-2">
@@ -666,24 +665,20 @@ export function AgentWorkspace({
               ))}
               {enabledSkills.length === 0 && <div className="text-xs text-slate-400">هیچ Skill فعالی وجود ندارد.</div>}
             </div>
-            </div>
-          </details>
+          </section>
 
-          <details className="vfx-agent-accordion rounded-xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#11101A]">
-            <summary><span>ابزارهای در دسترس</span><span className="vfx-accordion-count">{AGENT_TOOL_CATALOG.length}</span></summary>
-            <div className="p-3">
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-[#11101A]">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">ابزارهای در دسترس</h2>
             <p className="mt-1 text-[11px] text-slate-500 dark:text-zinc-400">{AGENT_TOOL_CATALOG.length} ابزار متصل به منطق واقعی برنامه</p>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {['پروژه و تنظیمات', 'رفرنس و تحلیل', 'دوربین و Pro Camera', '۳۴ تکنیک تصویری', 'شات‌پلنر', 'پرامپت و Variation', 'نسخه‌ها و خروجی', 'API Routing'].map((label) => (
                 <span key={label} className="rounded-md border border-slate-200 px-2 py-1 text-[10px] text-slate-600 dark:border-white/10 dark:text-zinc-400">{label}</span>
               ))}
             </div>
-            </div>
-          </details>
+          </section>
 
-          <details className="vfx-agent-accordion rounded-xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#11101A]">
-            <summary><span>وضعیت پروژه</span><span className="vfx-accordion-count">{project.assets.length + project.shots.length}</span></summary>
-            <div className="p-3">
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-[#11101A]">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">وضعیت پروژه</h2>
             <div className="mt-3 space-y-2 text-xs">
               <StatusRow label="رفرنس‌ها" value={String(project.assets.length)} />
               <StatusRow label="شات‌ها" value={String(project.shots.length)} />
@@ -691,14 +686,12 @@ export function AgentWorkspace({
               <StatusRow label="پرامپت نهایی" value={project.activePromptDraft.finalPrompt ? 'آماده' : 'ساخته نشده'} />
               <StatusRow label="نسخه‌های ذخیره‌شده" value={String(project.promptVersions.length)} />
             </div>
-            </div>
-          </details>
+          </section>
 
           {skillsOpen && (
-            <details className="vfx-agent-accordion rounded-xl border border-violet-500/25 bg-white dark:bg-[#11101A]" open>
-              <summary><span>مدیریت Skillها</span><span className="vfx-accordion-count">{skills.length}</span></summary>
-              <div className="p-3">
-              <div className="flex items-center justify-end gap-2">
+            <section className="rounded-2xl border border-violet-500/25 bg-white p-4 dark:bg-[#11101A]">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">مدیریت Skillها</h2>
                 <button type="button" onClick={() => setSkillFormOpen((value) => !value)} className="inline-flex items-center gap-1 rounded-md bg-violet-600 px-2.5 py-1.5 text-[10px] font-semibold text-white">
                   <Plus className="h-3 w-3" /> Skill جدید
                 </button>
@@ -736,8 +729,7 @@ export function AgentWorkspace({
                   </div>
                 ))}
               </div>
-              </div>
-            </details>
+            </section>
           )}
         </aside>
       </div>
