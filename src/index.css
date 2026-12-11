@@ -371,3 +371,6 @@ html:not(.dark) .vfx-agent-accordion > summary { color: #352846; }
   .vfx-step-dropdown > summary { width: 100%; }
   .vfx-agent-rail { max-height: 26vh; }
 }
+
+/* Let the 16:9 canvas use its full horizontal working area. */
+.vfx-main { max-width: none; padding-bottom: 1rem; }

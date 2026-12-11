@@ -439,7 +439,7 @@ export default function App() {
           </details>
           <details className="vfx-nav-group" open={activePage === 'studio'}>
             <summary>استودیو و تولید</summary>
-            <button type="button" onClick={handleCreateNewProject} className={`vfx-nav-link ${activePage === 'studio' ? 'is-active' : ''}`}>
+            <button type="button" onClick={() => setActivePage('studio')} className={`vfx-nav-link ${activePage === 'studio' ? 'is-active' : ''}`}>
               {navItems[2].icon}<span>{navItems[2].label}</span>
             </button>
             <details className="vfx-nav-subgroup">
@@ -517,7 +517,7 @@ export default function App() {
               </details>
               <details className="vfx-nav-group">
                 <summary>استودیو و تولید</summary>
-                <button type="button" onClick={handleCreateNewProject} className="vfx-nav-link">{navItems[2].icon}<span>{navItems[2].label}</span></button>
+                <button type="button" onClick={() => { setActivePage('studio'); setMobileMenuOpen(false); }} className="vfx-nav-link">{navItems[2].icon}<span>{navItems[2].label}</span></button>
                 <details className="vfx-nav-subgroup">
                   <summary>مراحل استودیو</summary>
                   {studioSteps.map((step) => (
