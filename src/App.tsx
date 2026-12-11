@@ -69,6 +69,7 @@ export default function App() {
   const [activeProject, setActiveProject] = useState<Project>(() => createBlankProject());
   const [saveState, setSaveState] = useState<'saved' | 'saving' | 'local'>('local');
   const [hydrated, setHydrated] = useState(false);
+  const [projectStarted, setProjectStarted] = useState(false);
 
   const [appSettings, setAppSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
   const [connections, setConnections] = useState<ApiConnectionMetadata[]>(DEFAULT_CONNECTIONS);
@@ -104,7 +105,9 @@ export default function App() {
         }));
         setProjects(normalizedProjects);
         setActiveProject(normalizedProjects[0]);
+        setProjectStarted(true);
       } else {
+        setProjectStarted(false);
         const starter = createBlankProject();
         starter.settings.durationPreset = storedSettings.defaultDurationPreset;
         starter.settings.aspectRatio = storedSettings.defaultAspectRatio;
@@ -155,7 +158,7 @@ export default function App() {
 
   // Debounced autosave to local IndexedDB
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || !projectStarted) return;
     setSaveState('saving');
     const timer = setTimeout(async () => {
       try {
@@ -173,9 +176,10 @@ export default function App() {
       }
     }, 350);
     return () => clearTimeout(timer);
-  }, [activeProject, hydrated]);
+  }, [activeProject, hydrated, projectStarted]);
 
   const updateActiveProject = (patch: Partial<Project>) => {
+    setProjectStarted(true);
     setActiveProject((prev) => ({
       ...prev,
       ...patch,
@@ -191,6 +195,7 @@ export default function App() {
     fresh.settings.lipSyncPriority = appSettings.defaultLipSyncPriority;
     fresh.settings.outputLanguage = appSettings.defaultOutputLanguage;
     setActiveProject(fresh);
+    setProjectStarted(true);
     setStudioStep('details');
     setActivePage('studio');
     setMobileMenuOpen(false);
@@ -208,13 +213,17 @@ export default function App() {
     if (description?.trim()) fresh.description = description.trim().slice(0, 4000);
     if (musicGenreStyle?.trim()) fresh.musicGenreStyle = musicGenreStyle.trim().slice(0, 120);
     setActiveProject(fresh);
+    setProjectStarted(true);
     setStudioStep('details');
     return fresh;
   };
 
   const handleAgentSwitchProject = (projectId: string): Project | null => {
     const target = projects.find((item) => item.id === projectId);
-    if (target) setActiveProject(target);
+    if (target) {
+      setActiveProject(target);
+      setProjectStarted(true);
+    }
     return target ?? null;
   };
 
@@ -267,6 +276,7 @@ export default function App() {
     const demo = createDemoProject();
     demo.assets = reassignAssetRefTags(demo.assets);
     setActiveProject(demo);
+    setProjectStarted(true);
     setStudioStep('assets');
     setActivePage('studio');
     setMobileMenuOpen(false);
@@ -281,6 +291,7 @@ export default function App() {
     fresh.cameraDirection = { ...fresh.cameraDirection, ...tpl.cameraPatch };
     fresh.performanceDirection = { ...fresh.performanceDirection, ...tpl.performancePatch };
     setActiveProject(fresh);
+    setProjectStarted(true);
     setStudioStep('assets');
     setActivePage('studio');
   };
@@ -330,6 +341,7 @@ export default function App() {
     setProjects(remaining);
     if (activeProject.id === proj.id) {
       setActiveProject(remaining[0] ?? createBlankProject());
+      setProjectStarted(remaining.length > 0);
     }
   };
 
@@ -353,6 +365,7 @@ export default function App() {
     const fresh = createBlankProject();
     setProjects([]);
     setActiveProject(fresh);
+    setProjectStarted(false);
     setConnections(DEFAULT_CONNECTIONS);
     setRouting(DEFAULT_TASK_ROUTING);
     setAppSettings(DEFAULT_APP_SETTINGS);
@@ -564,6 +577,7 @@ export default function App() {
               onOpenProjects={() => setActivePage('projects')}
               onContinueProject={(project) => {
                 setActiveProject(project);
+                setProjectStarted(true);
                 setStudioStep('assets');
                 setActivePage('studio');
               }}
@@ -806,6 +820,7 @@ export default function App() {
               activeProjectId={activeProject.id}
               onOpenProject={(proj) => {
                 setActiveProject(proj);
+                setProjectStarted(true);
                 setStudioStep('assets');
                 setActivePage('studio');
               }}

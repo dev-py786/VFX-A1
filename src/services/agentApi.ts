@@ -26,9 +26,9 @@ export async function requestAgentTurn(input: {
             ? ['Previous tool results: ' + message.actions.map((action) =>
                 action.tool + ' => ' + (action.success ? 'SUCCESS' : 'FAILED') + ': ' + action.result +
                 (action.data !== undefined ? ' | data=' + JSON.stringify(action.data).slice(0, 6500) : '')
-              ).join('\\n')]
+              ).join('\n')]
             : []),
-        ].join('\\n\\n').slice(0, 7000),
+        ].join('\n\n').slice(0, 7000),
       })),
       projectContext: input.projectContext.slice(0, 28000),
       skills: input.skills.filter((skill) => skill.enabled).slice(0, 12).map((skill) => ({

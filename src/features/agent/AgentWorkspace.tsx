@@ -62,7 +62,7 @@ interface AgentWorkspaceProps {
 const WELCOME_MESSAGE: AgentChatMessage = {
   id: 'agent-welcome',
   role: 'assistant',
-  content: 'سلام! من دستیار یکپارچه‌ی VFX هستم. می‌توانی با من مثل کارگردان، فیلم‌بردار، ناظر رفرنس و مهندس پرامپت کار کنی.\\n\\nپروژه را از همین‌جا بساز، تصویر و موسیقی آپلود کن، تحلیل بگیر، دوربین و شات‌ها را تنظیم کن و در نهایت پرامپت آماده تحویل بگیر. لازم نیست برای کارهای معمول وارد بخش‌های مختلف برنامه شوی.',
+  content: 'سلام! من دستیار یکپارچه‌ی VFX هستم. می‌توانی با من مثل کارگردان، فیلم‌بردار، ناظر رفرنس و مهندس پرامپت کار کنی.\n\nپروژه را از همین‌جا بساز، تصویر و موسیقی آپلود کن، تحلیل بگیر، دوربین و شات‌ها را تنظیم کن و در نهایت پرامپت آماده تحویل بگیر. لازم نیست برای کارهای معمول وارد بخش‌های مختلف برنامه شوی.',
   createdAt: '2026-01-01T00:00:00.000Z',
 };
 
@@ -284,8 +284,8 @@ export function AgentWorkspace({
       const assets = reassignAssetRefTags([...project.assets, ...additions]);
       onUpdateProject({ assets });
       appendLocalAssistantMessage(
-        additions.map((asset) => asset.refTag + ' · ' + asset.name).join('\\n') +
-        '\\n\\nفایل‌ها به پروژه اضافه شدند. می‌توانم همین حالا آن‌ها را تحلیل کنم یا در شات‌ها و پرامپت استفاده کنم.',
+        additions.map((asset) => asset.refTag + ' · ' + asset.name).join('\n') +
+        '\n\nفایل‌ها به پروژه اضافه شدند. می‌توانم همین حالا آن‌ها را تحلیل کنم یا در شات‌ها و پرامپت استفاده کنم.',
       );
     } catch (error) {
       setUploadError(error instanceof Error ? error.message : 'آپلود فایل ناموفق بود.');
