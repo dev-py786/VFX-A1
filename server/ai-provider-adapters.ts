@@ -14,7 +14,7 @@ export type NativeAiProvider = 'gemini' | 'openai' | 'anthropic';
 type MediaPart = z.infer<typeof MediaPartInputSchema>;
 
 const PROVIDERS: Record<NativeAiProvider, { name: string; envKey: string; defaultModel: string }> = {
-  gemini: { name: 'Gemini', envKey: 'GEMINI_API_KEY', defaultModel: 'gemini-4-hydrogen' },
+  gemini: { name: 'Gemini', envKey: 'GEMINI_API_KEY', defaultModel: 'gemini-3.8-flash' },
   openai: { name: 'OpenAI', envKey: 'OPENAI_API_KEY', defaultModel: 'gpt-6.2-sol' },
   anthropic: { name: 'Anthropic', envKey: 'ANTHROPIC_API_KEY', defaultModel: 'claude-sonnet-5-5' },
 };

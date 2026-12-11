@@ -1,39 +1,15 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import { z } from 'zod';
 import { getStoredSecret } from './secret-vault.ts';
-
-const ALLOWED_GEMINI_MODELS = new Set([
-  'gemini-4-hydrogen',
-  'gemini-3.8-flash',
-  'gemini-3.5-flash-lite',
-  'gemini-3.1-flash-lite',
-]);
-
-const GEMINI_AGENT_OVERLOAD_FALLBACK = 'gemini-3.5-flash-lite';
-const GEMINI_AGENT_RETRY_DELAYS_MS = [1000, 2500];
-
-function isGeminiOverloaded(error: unknown): boolean {
-  if (!error || typeof error !== 'object') {
-    return /\b503\b|UNAVAILABLE|high demand|temporarily overloaded/i.test(String(error ?? ''));
-  }
-  const value = error as {
-    message?: unknown; status?: unknown; code?: unknown;
-    error?: { message?: unknown; status?: unknown; code?: unknown };
-  };
-  const parts = [value.message, value.status, value.code, value.error?.message, value.error?.status, value.error?.code];
-  const detail = parts.map((part) => part == null ? '' : String(part)).join(' ');
-  return /\b503\b|UNAVAILABLE|SERVICE[_\s-]*UNAVAILABLE|high demand|temporarily overloaded/i.test(detail);
-}
+import {
+  GEMINI_AGENT_OVERLOAD_FALLBACK,
+  GEMINI_AGENT_RETRY_DELAYS_MS,
+  isGeminiOverloaded,
+  resolveGeminiModelName,
+} from './gemini-models.ts';
 
 function waitForRetry(delayMs: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, delayMs));
-}
-
-function getSafeModelName(requested?: string): string {
-  if (requested && ALLOWED_GEMINI_MODELS.has(requested)) {
-    return requested;
-  }
-  return 'gemini-4-hydrogen';
 }
 
 export function isGeminiConfigured(): boolean {
@@ -104,7 +80,7 @@ export async function runGeminiReferenceAnalysis(input: {
   assets: MediaPartInput[];
 }) {
   const ai = createGeminiClient();
-  const model = getSafeModelName(input.modelName);
+  const model = resolveGeminiModelName(input.modelName);
 
   const parts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }> = [];
 
@@ -284,7 +260,7 @@ export async function runGeminiPromptAndShotGeneration(input: {
   referenceMedia?: MediaPartInput[];
 }) {
   const ai = createGeminiClient();
-  const model = getSafeModelName(input.modelName);
+  const model = resolveGeminiModelName(input.modelName);
 
   const prompt = `Generate a cinematic music video Shot Breakdown, Final Prompt, Negative Prompt, and 4 genuinely distinct Variations (Dynamic, Minimal, Emotional, Performance-Focused).
 
@@ -425,7 +401,7 @@ ${input.projectSummaryJson}`;
 
 export async function runGeminiAgentTurn(input: { modelName?: string; prompt: string; timeoutMs?: number }) {
   const ai = createGeminiClient(input.timeoutMs);
-  const primaryModel = getSafeModelName(input.modelName);
+  const primaryModel = resolveGeminiModelName(input.modelName);
   const modelCandidates = primaryModel === GEMINI_AGENT_OVERLOAD_FALLBACK
     ? [primaryModel]
     : [primaryModel, GEMINI_AGENT_OVERLOAD_FALLBACK];

@@ -247,21 +247,30 @@ export function AgentWorkspace({
   }, [messages, sending]);
 
   useEffect(() => {
-    if (!agentSelectionTouched) {
-      setAgentProvider(providerKey);
-      setAgentModel(modelName);
-    } else if (!providerAvailability[agentProvider] && providerAvailability[providerKey]) {
+    setAgentProvider(providerKey);
+    setAgentModel(modelName);
+    setAgentSelectionTouched(false);
+  }, [providerKey, modelName]);
+
+  useEffect(() => {
+    if (!providerAvailability[agentProvider] && providerAvailability[providerKey]) {
       setAgentProvider(providerKey);
       setAgentModel(modelName);
       setAgentSelectionTouched(false);
     }
-  }, [providerAvailability, providerKey, modelName, agentProvider, agentSelectionTouched]);
+  }, [providerAvailability, providerKey, modelName, agentProvider]);
 
   const enabledSkills = useMemo(() => skills.filter((skill) => skill.enabled), [skills]);
-  const availableAgentModels = useMemo(() => models.filter((item) => item.enabled && (
-    item.id.toLowerCase().startsWith(agentProvider) ||
-    connections.some((connection) => connection.providerKey === agentProvider && connection.id === item.providerId)
-  )), [models, connections, agentProvider]);
+  const availableAgentModels = useMemo(() => {
+    const activeProviderConnection = connections.find((connection) =>
+      connection.providerKey === agentProvider && connection.category === 'LLM / Text Generation'
+    );
+    return models.filter((item) =>
+      item.enabled &&
+      item.providerId === activeProviderConnection?.id &&
+      !['auto-universal', 'omni-video-target'].includes(item.id)
+    );
+  }, [models, connections, agentProvider]);
   const appendLocalAssistantMessage = (content: string) => {
     const message: AgentChatMessage = {
       id: makeId('agent-message'), role: 'assistant', content, createdAt: new Date().toISOString(),
@@ -435,10 +444,7 @@ export function AgentWorkspace({
       }
 
       let finalReply = response.reply;
-      const requestedAgentModel = agentModel || modelName || 'gemini-4-hydrogen';
-      if (agentProvider === 'gemini' && response.modelUsed !== requestedAgentModel) {
-        finalReply += '\\n\\nℹ️ به‌دلیل شلوغی مدل اصلی (' + requestedAgentModel + ')، این پاسخ با مدل جایگزین ' + response.modelUsed + ' تولید شد.';
-      }
+      const requestedAgentModel = agentModel.trim() || modelName.trim() || 'gemini-3.8-flash';
       if (actionResults.length > 0) {
         // A second, tool-free model pass reads actual tool results before confirming anything.
         const executionSummaryMessage: AgentChatMessage = {
@@ -465,6 +471,12 @@ export function AgentWorkspace({
         }
       }
 
+      if (agentProvider === 'gemini' && response.modelUsed !== requestedAgentModel) {
+        finalReply += '\\n\\nℹ️ مدل اصلی (' + requestedAgentModel + ') در دسترس نبود؛ پاسخ با مدل جایگزین (' + response.modelUsed + ') تولید شد.';
+      } else {
+        finalReply += '\\n\\nمدل اجراشده: ' + response.modelUsed;
+      }
+
       const assistantMessage: AgentChatMessage = {
         id: makeId('assistant-message'),
         role: 'assistant',
@@ -487,9 +499,7 @@ export function AgentWorkspace({
   };
 
   const providerReady = providerAvailability[agentProvider];
-  const providerModels = availableAgentModels.length > 0
-    ? availableAgentModels
-    : models.filter((item) => item.enabled).slice(0, 8);
+  const providerModels = availableAgentModels;
 
   return (
     <div className="vfx-agent-workspace mx-auto flex w-full max-w-6xl flex-col gap-3">
@@ -501,6 +511,7 @@ export function AgentWorkspace({
             <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-zinc-400">
               <span className="max-w-48 truncate">{project.name}</span><span aria-hidden="true">·</span>
               <span className={providerReady ? 'text-emerald-500' : 'text-amber-500'}>{PROVIDER_LABELS_LOCAL(agentProvider)} · {providerReady ? 'متصل' : 'نیازمند تنظیم API'}</span>
+              <span className="max-w-64 truncate font-mono text-[10px] text-slate-400" title={agentModel || modelName}>{agentModel || modelName || 'default model'}</span>
             </div>
           </div>
         </div>

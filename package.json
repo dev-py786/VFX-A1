@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/lib/studio-logic.test.ts server/ssrf.test.ts server/secret-vault.test.ts src/lib/agent-executor.test.ts",
+    "test": "tsx --test src/lib/studio-logic.test.ts server/ssrf.test.ts server/secret-vault.test.ts server/gemini-models.test.ts src/lib/agent-executor.test.ts",
     "desktop:dist": "electron-builder --win portable --x64 --publish never"
   },
   "dependencies": {

@@ -640,10 +640,10 @@ export const TEMPLATES_CATALOG: Template[] = [
 
 export const DEFAULT_PROVIDER_MODELS: ProviderModel[] = [
   {
-    id: 'gemini-4-hydrogen',
+    id: 'gemini-3.8-flash',
     providerId: 'conn-gemini-primary',
-    modelId: 'gemini-4-hydrogen',
-    displayName: 'Gemini 4 Hydrogen (Multimodal Prompt & Analysis)',
+    modelId: 'gemini-3.8-flash',
+    displayName: 'Gemini 3.8 Flash (Multimodal Agent & Analysis)',
     supportedInputs: ['text', 'image', 'audio'],
     outputType: 'Structured JSON / Text Prompt',
     maxPromptChars: 8000,
@@ -758,7 +758,7 @@ export const DEFAULT_CONNECTIONS: ApiConnectionMetadata[] = [
     protocolEnabled: true,
     baseUrl: 'https://generativelanguage.googleapis.com',
     apiVersion: 'v1beta',
-    modelName: 'gemini-4-hydrogen',
+    modelName: 'gemini-3.8-flash',
     authMethod: 'Secret Reference',
     secretEnvVarName: 'GEMINI_API_KEY',
     timeoutMs: 45000,

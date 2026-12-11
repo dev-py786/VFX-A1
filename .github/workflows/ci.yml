@@ -5,6 +5,7 @@ on:
     branches: [main, "fix/**"]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -30,6 +31,7 @@ jobs:
         run: bun run build
 
   windows-installer:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
     needs: verify
     steps:

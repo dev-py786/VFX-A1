@@ -698,7 +698,11 @@ export function ApiHubPage({
 
       {/* TAB 3: Model & Capability Registry */}
       {tab === 'models' && (
-        <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] overflow-hidden">
+        <div className="space-y-3">
+          <div className="rounded-lg border border-violet-500/20 bg-violet-500/5 px-3 py-2 text-[11px] leading-5 text-slate-600 dark:text-zinc-300">
+            شناسه‌ی مدل واقعی Agent از فیلد «Model ID» در اتصالِ انتخاب‌شده برای مسیر Prompt Generation خوانده می‌شود. این جدول فقط وضعیت و قابلیت مدل‌های ثبت‌شده را مدیریت می‌کند.
+          </div>
+          <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-black/40 border-b border-slate-200 dark:border-white/10 text-slate-500 dark:text-zinc-400">
@@ -747,6 +751,7 @@ export function ApiHubPage({
                 ))}
               </tbody>
             </table>
+          </div>
           </div>
         </div>
       )}

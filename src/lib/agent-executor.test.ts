@@ -18,7 +18,7 @@ function makeContext(project = createBlankProject()) {
     modelIds: ['auto-universal'],
     get routing() { return routing; },
     providerKey: 'gemini' as NativeAiProvider,
-    modelName: 'gemini-4-hydrogen',
+    modelName: 'gemini-3.8-flash',
     onUpdateProject: (patch) => { current = { ...current, ...patch, updatedAt: new Date().toISOString() }; },
     onCreateProject: (name, description, musicGenreStyle) => {
       const fresh = createBlankProject();
