@@ -472,9 +472,9 @@ export function AgentWorkspace({
       }
 
       if (agentProvider === 'gemini' && response.modelUsed !== requestedAgentModel) {
-        finalReply += '\\n\\nℹ️ مدل اصلی (' + requestedAgentModel + ') در دسترس نبود؛ پاسخ با مدل جایگزین (' + response.modelUsed + ') تولید شد.';
+        finalReply += '\n\nℹ️ مدل اصلی (' + requestedAgentModel + ') در دسترس نبود؛ پاسخ با مدل جایگزین (' + response.modelUsed + ') تولید شد.';
       } else {
-        finalReply += '\\n\\nمدل اجراشده: ' + response.modelUsed;
+        finalReply += '\n\nمدل اجراشده: ' + response.modelUsed;
       }
 
       const assistantMessage: AgentChatMessage = {
