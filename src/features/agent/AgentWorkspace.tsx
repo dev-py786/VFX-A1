@@ -4,7 +4,6 @@ import {
   ArrowUp,
   Paperclip,
   SlidersHorizontal,
-  Bot,
   BookOpen,
   CheckCircle2,
   ImagePlus,
@@ -653,7 +652,7 @@ export function AgentWorkspace({
               <h2>از یک ایده شروع کنیم؟</h2>
               <p>ایده، موسیقی یا رفرنس‌هایت را همین‌جا بیاور. من کمک می‌کنم آن‌ها را به یک موزیک‌ویدیوی سینمایی تبدیل کنیم.</p>
               <div className="vfx-chat-suggestions">
-                {quickPrompts.map((prompt, index) => (
+                {quickPrompts.map((prompt) => (
                   <button type="button" key={prompt} onClick={() => setMessageDraft(prompt)}>
                     <span className="vfx-chat-suggestion-icon"><Sparkles className="h-4 w-4" /></span>
                     <span>{prompt}</span>
