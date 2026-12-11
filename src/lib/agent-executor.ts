@@ -230,10 +230,10 @@ export async function executeAgentAction(
         const allowed = new Set(CAMERA_MOVEMENT_CATALOG.map((item) => item.id));
         patch.selectedMovements = [...new Set(asStringArray(args.selectedMovements).filter((id) => allowed.has(id as never))) ] as CameraDirectionConfig['selectedMovements'];
       }
-      if (VALID_FRAMING(args.framing)) patch.framing = args.framing as CameraDirectionConfig['framing'];
-      if (VALID_HEADROOM(args.headroom)) patch.headroom = args.headroom as CameraDirectionConfig['headroom'];
-      if (VALID_DOF(args.depthOfField)) patch.depthOfField = args.depthOfField as CameraDirectionConfig['depthOfField'];
-      if (VALID_LENS(args.lensFeel)) patch.lensFeel = args.lensFeel as CameraDirectionConfig['lensFeel'];
+      if (isValidFraming(args.framing)) patch.framing = args.framing as CameraDirectionConfig['framing'];
+      if (isValidHeadroom(args.headroom)) patch.headroom = args.headroom as CameraDirectionConfig['headroom'];
+      if (isValidDepthOfField(args.depthOfField)) patch.depthOfField = args.depthOfField as CameraDirectionConfig['depthOfField'];
+      if (isValidLensFeel(args.lensFeel)) patch.lensFeel = args.lensFeel as CameraDirectionConfig['lensFeel'];
       if (Object.keys(patch).length === 0) return { success: false, summary: 'هیچ تنظیم دوربین معتبری مشخص نشد.' };
       const next = { ...camera, ...patch };
       const projectPatch = { cameraDirection: next };
@@ -490,16 +490,16 @@ export async function executeAgentAction(
   }
 }
 
-function VALID_FRAMING(value: unknown): value is CameraDirectionConfig['framing'] {
+function isValidFraming(value: unknown): value is CameraDirectionConfig['framing'] {
   return typeof value === 'string' && VALID_FRAMING_VALUES.includes(value as never);
 }
 const VALID_FRAMING_VALUES = ['Rule of Thirds', 'Centered', 'Symmetry', 'Dynamic Off-Center'];
-function VALID_HEADROOM(value: unknown): value is CameraDirectionConfig['headroom'] {
+function isValidHeadroom(value: unknown): value is CameraDirectionConfig['headroom'] {
   return typeof value === 'string' && ['Tight', 'Standard', 'Generous'].includes(value);
 }
-function VALID_DOF(value: unknown): value is CameraDirectionConfig['depthOfField'] {
+function isValidDepthOfField(value: unknown): value is CameraDirectionConfig['depthOfField'] {
   return typeof value === 'string' && ['Shallow', 'Balanced', 'Deep Focus'].includes(value);
 }
-function VALID_LENS(value: unknown): value is CameraDirectionConfig['lensFeel'] {
+function isValidLensFeel(value: unknown): value is CameraDirectionConfig['lensFeel'] {
   return typeof value === 'string' && ['Wide', 'Normal', 'Portrait / Telephoto'].includes(value);
 }
