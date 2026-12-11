@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Bot,
   FolderKanban,
   HelpCircle,
+  Home,
   LayoutTemplate,
   Menu,
   Network,
@@ -52,12 +54,14 @@ import { TemplatesPage } from './features/templates/TemplatesPage';
 import { ApiHubPage } from './features/api-hub/ApiHubPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { AboutPage } from './features/about/AboutPage';
+import { StartPage } from './features/home/StartPage';
+import { AgentWorkspace } from './features/agent/AgentWorkspace';
 
-type MainPage = 'studio' | 'projects' | 'templates' | 'api-hub' | 'settings' | 'about';
+type MainPage = 'home' | 'agent' | 'studio' | 'projects' | 'templates' | 'api-hub' | 'settings' | 'about';
 type StudioStep = 'details' | 'assets' | 'analysis' | 'camera' | 'output';
 
 export default function App() {
-  const [activePage, setActivePage] = useState<MainPage>('studio');
+  const [activePage, setActivePage] = useState<MainPage>('home');
   const [studioStep, setStudioStep] = useState<StudioStep>('details');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -192,6 +196,41 @@ export default function App() {
     setMobileMenuOpen(false);
   };
 
+  // Agent project actions keep the user inside the chat while changing the active project.
+  const handleAgentCreateProject = (name?: string, description?: string, musicGenreStyle?: string): Project => {
+    const fresh = createBlankProject();
+    fresh.settings.durationPreset = appSettings.defaultDurationPreset;
+    fresh.settings.aspectRatio = appSettings.defaultAspectRatio;
+    fresh.settings.detailLevel = appSettings.defaultDetailLevel;
+    fresh.settings.lipSyncPriority = appSettings.defaultLipSyncPriority;
+    fresh.settings.outputLanguage = appSettings.defaultOutputLanguage;
+    if (name?.trim()) fresh.name = name.trim().slice(0, 120);
+    if (description?.trim()) fresh.description = description.trim().slice(0, 4000);
+    if (musicGenreStyle?.trim()) fresh.musicGenreStyle = musicGenreStyle.trim().slice(0, 120);
+    setActiveProject(fresh);
+    setStudioStep('details');
+    return fresh;
+  };
+
+  const handleAgentSwitchProject = (projectId: string): Project | null => {
+    const target = projects.find((item) => item.id === projectId);
+    if (target) setActiveProject(target);
+    return target ?? null;
+  };
+
+  const handleAgentRenameProject = async (projectId: string, name: string) => {
+    if (activeProject.id === projectId) {
+      updateActiveProject({ name });
+      return;
+    }
+    await handleRenameProject(projectId, name);
+  };
+
+  const handleAgentNavigateToStudioStep = (step: StudioStep) => {
+    setStudioStep(step);
+    setActivePage('studio');
+  };
+
   const handleLoadDemo = () => {
     const demo = createDemoProject();
     demo.assets = reassignAssetRefTags(demo.assets);
@@ -288,6 +327,8 @@ export default function App() {
   };
 
   const navItems: Array<{ id: MainPage; label: string; icon: React.ReactNode }> = [
+    { id: 'home', label: tx('Home'), icon: <Home className="h-4 w-4" /> },
+    { id: 'agent', label: tx('AI Agent'), icon: <Bot className="h-4 w-4" /> },
     { id: 'studio', label: t.navNewProject, icon: <PlusCircle className="h-4 w-4" /> },
     { id: 'projects', label: t.navMyProjects, icon: <FolderKanban className="h-4 w-4" /> },
     { id: 'templates', label: t.navTemplates, icon: <LayoutTemplate className="h-4 w-4" /> },
@@ -320,6 +361,8 @@ export default function App() {
   const promptProviderConfigured = providerAvailability[promptProviderKey];
 
   const pageTitleMap: Record<MainPage, string> = {
+    home: 'VFX Studio',
+    agent: 'AI Agent',
     studio: activeProject.name || t.navNewProject,
     projects: t.navMyProjects,
     templates: t.navTemplates,
@@ -479,6 +522,44 @@ export default function App() {
 
         {/* Viewport Body */}
         <main className="vfx-main flex-1 p-4 sm:p-6 lg:p-8 max-w-[1360px] w-full mx-auto space-y-6">
+          {activePage === 'home' && (
+            <StartPage
+              projects={projects}
+              activeProject={activeProject}
+              providerCount={Object.values(providerAvailability).filter(Boolean).length}
+              onOpenStudio={() => setActivePage('studio')}
+              onOpenAgent={() => setActivePage('agent')}
+              onOpenProjects={() => setActivePage('projects')}
+              onContinueProject={(project) => {
+                setActiveProject(project);
+                setStudioStep('assets');
+                setActivePage('studio');
+              }}
+              onCreateProject={handleCreateNewProject}
+            />
+          )}
+
+          {activePage === 'agent' && (
+            <AgentWorkspace
+              project={activeProject}
+              projects={projects}
+              models={models}
+              connections={connections}
+              routing={routing}
+              providerKey={promptProviderKey}
+              providerName={promptConnection.name}
+              modelName={promptConnection.modelName}
+              providerAvailability={providerAvailability}
+              onUpdateProject={updateActiveProject}
+              onCreateProject={handleAgentCreateProject}
+              onSwitchProject={handleAgentSwitchProject}
+              onRenameProject={handleAgentRenameProject}
+              onUpdateRouting={handleUpdateRouting}
+              onNavigateToStudioStep={handleAgentNavigateToStudioStep}
+              onOpenApiHub={() => setActivePage('api-hub')}
+            />
+          )}
+
           {activePage === 'studio' && (
             <div className="vfx-studio-workspace space-y-6">
               {/* Studio Header & Stepper */}
