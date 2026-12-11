@@ -44,6 +44,15 @@ export const MediaPartInputSchema = z.object({
 
 export type MediaPartInput = z.infer<typeof MediaPartInputSchema>;
 
+const GeminiAgentTurnSchema = z.object({
+  reply: z.string().min(1).max(6000),
+  actions: z.array(z.object({
+    toolName: z.string().min(1).max(80),
+    summary: z.string().max(500),
+    argumentsJson: z.string().max(12000),
+  })).max(6),
+});
+
 const FindingSchema = z.object({
   id: z.string(),
   label: z.string(),
@@ -385,4 +394,58 @@ ${input.projectSummaryJson}`;
     modelUsed: model,
     bundle: parsed,
   };
+}
+
+
+export async function runGeminiAgentTurn(input: { modelName?: string; prompt: string }) {
+  const ai = createGeminiClient();
+  const model = getSafeModelName(input.modelName);
+  const response = await ai.models.generateContent({
+    model,
+    contents: [{ role: 'user', parts: [{ text: input.prompt }] }],
+    config: {
+      systemInstruction: 'You are the VFX Studio Agent. Follow system rules and the exact allow-listed tool catalog. Never invent tool IDs or claim a tool ran. Return only valid JSON.',
+      responseMimeType: 'application/json',
+      responseSchema: {
+        type: Type.OBJECT,
+        properties: {
+          reply: { type: Type.STRING },
+          actions: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                toolName: { type: Type.STRING },
+                summary: { type: Type.STRING },
+                argumentsJson: { type: Type.STRING },
+              },
+              required: ['toolName', 'summary', 'argumentsJson'],
+            },
+          },
+        },
+        required: ['reply', 'actions'],
+      },
+    },
+  });
+
+  const parsed = GeminiAgentTurnSchema.parse(JSON.parse((response.text ?? '{}').trim()));
+  const allowed = new Set([
+    'get_workspace_status', 'create_project', 'switch_project', 'rename_project', 'apply_template',
+    'update_project_brief', 'update_project_settings', 'update_camera_direction', 'update_camera_scene',
+    'configure_pro_camera_timeline', 'update_performance_direction', 'set_cinematic_look',
+    'analyze_project_references', 'generate_shot_plan_and_prompts', 'edit_shot_timeline',
+    'edit_prompt_output', 'save_prompt_version', 'export_project_bundle', 'update_task_routing',
+    'test_api_connection', 'create_agent_skill', 'navigate_to_studio_step',
+  ]);
+  const actions = parsed.actions.flatMap((action) => {
+    if (!allowed.has(action.toolName)) return [];
+    try {
+      const args = JSON.parse(action.argumentsJson || '{}') as unknown;
+      if (!args || typeof args !== 'object' || Array.isArray(args)) return [];
+      return [{ tool: action.toolName, summary: action.summary, arguments: args as Record<string, unknown> }];
+    } catch {
+      return [];
+    }
+  });
+  return { modelUsed: model, reply: parsed.reply, actions };
 }

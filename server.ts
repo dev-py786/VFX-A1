@@ -10,6 +10,7 @@ import {
   isProviderConfigured,
   runProviderPromptAndShotGeneration,
   runProviderReferenceAnalysis,
+  runProviderAgentTurn,
   testNativeProviderConnection,
 } from './server/ai-provider-adapters.ts';
 import { safeOutboundFetch, validateOutboundUrl } from './server/ssrf.ts';
@@ -447,4 +448,70 @@ async function startServer() {
 startServer().catch((err) => {
   console.error('Failed to start server:', err);
   process.exit(1);
+});
+
+
+const AgentRequestSchema = z.object({
+  providerKey: z.enum(['gemini', 'openai', 'anthropic']).default('gemini'),
+  modelName: z.string().max(100).optional(),
+  messages: z.array(z.object({
+    role: z.enum(['user', 'assistant']),
+    content: z.string().min(1).max(7000),
+  })).min(1).max(14),
+  projectContext: z.string().min(2).max(28000),
+  skills: z.array(z.object({
+    name: z.string().min(1).max(100),
+    description: z.string().max(500),
+    instructions: z.string().min(1).max(2500),
+    toolIds: z.array(z.string().max(80)).max(24),
+  })).max(12).default([]),
+});
+
+app.post('/api/ai/agent', rateLimit(18, 60_000), async (req, res) => {
+  const started = Date.now();
+  const parsed = AgentRequestSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ ok: false, message: 'Invalid Agent request payload.' });
+    return;
+  }
+  const providerKey = parsed.data.providerKey;
+  if (!isProviderConfigured(providerKey)) {
+    const envKey = { gemini: 'GEMINI_API_KEY', openai: 'OPENAI_API_KEY', anthropic: 'ANTHROPIC_API_KEY' }[providerKey];
+    res.status(503).json({
+      ok: false,
+      message: 'The selected ' + providerKey + ' provider is not configured. Add its API key in API Hub, then retry.',
+    });
+    return;
+  }
+
+  try {
+    const out = await runProviderAgentTurn(providerKey, parsed.data);
+    const log = pushLog({
+      providerName: providerKey + ' (' + out.modelUsed + ')',
+      taskType: 'ai_agent',
+      durationMs: Date.now() - started,
+      status: 'succeeded',
+      message: 'Agent returned ' + out.actions.length + ' tool action(s).',
+    });
+    res.json({
+      ok: true,
+      eventId: log.eventId,
+      modelUsed: out.modelUsed,
+      reply: out.reply,
+      actions: out.actions,
+    });
+  } catch (error) {
+    const log = pushLog({
+      providerName: providerKey + ' Agent Adapter',
+      taskType: 'ai_agent',
+      durationMs: Date.now() - started,
+      status: 'failed',
+      message: 'Agent response could not be validated or provider request failed.',
+    });
+    res.status(502).json({
+      ok: false,
+      eventId: log.eventId,
+      message: 'Agent request failed (' + log.eventId + '). Check API Hub provider configuration and server logs.',
+    });
+  }
 });
