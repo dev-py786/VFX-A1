@@ -36,8 +36,8 @@ export function StartPage({
   const lastProject = projects.find((project) => project.id === activeProject.id) ?? projects[0];
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-8 py-2 sm:py-6">
-      <section className="relative overflow-hidden rounded-[28px] border border-violet-500/20 bg-[#100C1C] p-6 sm:p-10 lg:p-12">
+    <div className="vfx-page vfx-page-home mx-auto w-full max-w-6xl space-y-8 py-2 sm:py-6">
+      <section className="vfx-home-hero relative overflow-hidden rounded-[28px] border border-violet-500/20 bg-[#100C1C] p-6 sm:p-10 lg:p-12">
         <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 h-80 w-80 rounded-full bg-violet-600/20 blur-3xl" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 left-1/4 h-72 w-72 rounded-full bg-indigo-600/10 blur-3xl" />
         <div className="relative z-10 max-w-3xl">
@@ -88,7 +88,7 @@ export function StartPage({
         </div>
       </section>
 
-      <section className="grid gap-4 md:grid-cols-3">
+      <section className="vfx-home-feature-grid grid gap-4 md:grid-cols-3">
         <button type="button" onClick={onOpenAgent} className="group rounded-2xl border border-violet-500/20 bg-white p-5 text-right transition-colors hover:border-violet-500/50 dark:bg-[#11101A]">
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-500/10 text-violet-500"><MessageSquareText className="h-5 w-5" /></div>
           <h2 className="mt-4 text-sm font-semibold text-slate-900 dark:text-zinc-100">همه‌چیز با یک گفت‌وگو</h2>
@@ -109,7 +109,7 @@ export function StartPage({
         </button>
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#11101A] sm:p-6">
+      <section className="vfx-home-recent rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#11101A] sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100">ادامه‌ی کار</h2>

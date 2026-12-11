@@ -13,7 +13,7 @@ interface TemplatesPageProps {
 export function TemplatesPage({ uiLanguage, onApplyTemplate }: TemplatesPageProps) {
   const tx = (value: string) => translateUiText(uiLanguage, value);
   return (
-    <div className="space-y-6">
+    <div className="vfx-page vfx-page-templates space-y-6">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900 dark:text-zinc-100">
           {tx("Music Video Direction Templates")}

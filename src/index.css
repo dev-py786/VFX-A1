@@ -1298,3 +1298,317 @@ body {
     animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important;
   }
 }
+
+
+/* ==========================================================
+   VFX Studio global visual system
+   Adapted from the supplied LocalAI reference: restrained,
+   full-window layout, graphite surfaces, subtle dividers,
+   violet interaction accents and low visual noise.
+   ========================================================== */
+.dark {
+  --surface-canvas: #15151b;
+  --surface-panel: #1b1b23;
+  --surface-elevated: #20202a;
+  --border-hairline: #30303b;
+  --accent-primary: #8b5cf6;
+  --accent-soft: #b7a0f4;
+  color-scheme: dark;
+}
+.dark .vfx-shell {
+  background: #15151b !important;
+  color: #e9e7ef;
+}
+.dark .vfx-shell,
+.dark .vfx-shell * { scrollbar-color: #494252 transparent; }
+.dark .vfx-sidebar {
+  background: #17171e !important;
+  border-color: #2b2a34 !important;
+  box-shadow: none;
+}
+.dark .vfx-sidebar > div:first-child {
+  min-height: 88px;
+  padding: 14px 18px !important;
+  border-color: #2b2a34 !important;
+  background: #17171e;
+}
+.dark .vfx-sidebar > div:first-child img { height: 54px; width: 76px; object-position: left center; }
+.dark .vfx-sidebar nav { padding: 12px 10px; }
+.dark .vfx-sidebar nav button {
+  min-height: 40px;
+  margin: 2px 0;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: #aaa5b2;
+  background: transparent;
+  box-shadow: none;
+  font-size: 11px;
+  font-weight: 500;
+  transition: background .16s ease, color .16s ease, border-color .16s ease;
+}
+.dark .vfx-sidebar nav button:hover {
+  border-color: #30303a;
+  color: #e5e1eb;
+  background: #20202a;
+}
+.dark .vfx-sidebar nav button[class*="bg-violet-600/15"],
+.dark .vfx-sidebar nav button[class*="border-violet-500/30"] {
+  border-color: rgba(167,139,250,.20) !important;
+  color: #d7c8fa !important;
+  background: rgba(139,92,246,.11) !important;
+  box-shadow: inset 2px 0 0 #9c7ce7 !important;
+}
+.dark .vfx-sidebar > div:last-child {
+  border-color: #2b2a34 !important;
+  background: #17171e;
+}
+.dark .vfx-topbar {
+  height: 56px;
+  min-height: 56px;
+  padding-inline: 20px;
+  background: #17171e !important;
+  border-color: #2b2a34 !important;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.dark .vfx-topbar button.bg-violet-600 {
+  min-height: 34px;
+  border-radius: 9px;
+  background: #8056d9 !important;
+  box-shadow: none;
+}
+.dark .vfx-topbar button.bg-violet-600:hover { background: #9168e8 !important; }
+.dark .vfx-main {
+  background: #15151b;
+  padding: clamp(14px, 1.65vw, 25px);
+  padding-bottom: 30px;
+  scrollbar-gutter: stable;
+}
+.dark .vfx-main > .vfx-page,
+.dark .vfx-main > .vfx-studio-workspace {
+  width: 100%;
+  max-width: 1480px;
+  margin-inline: auto;
+}
+.dark .vfx-main > .vfx-page { min-height: 100%; }
+.dark .vfx-page { color: #e9e7ef; }
+.dark .vfx-page h1,
+.dark .vfx-studio-workspace h1 {
+  color: #f0edf5;
+  font-weight: 620;
+  letter-spacing: -.025em;
+}
+.dark .vfx-page h2,
+.dark .vfx-page h3,
+.dark .vfx-studio-workspace h2,
+.dark .vfx-studio-workspace h3 { letter-spacing: -.012em; }
+.dark .vfx-page p,
+.dark .vfx-studio-workspace p { text-wrap: pretty; }
+.dark .vfx-main .text-slate-700 { color: #c3bdcb !important; }
+.dark .vfx-main .text-slate-600 { color: #aaa4b2 !important; }
+.dark .vfx-main .text-slate-500 { color: #8e8998 !important; }
+.dark .vfx-main .text-zinc-500 { color: #878291 !important; }
+.dark .vfx-main .text-zinc-400 { color: #a29baa !important; }
+.dark .vfx-main .text-zinc-300 { color: #c7c1ce !important; }
+
+/* Universal panel treatment for every workspace page. */
+.dark .vfx-main .rounded-xl.border,
+.dark .vfx-main .rounded-2xl.border,
+.dark .vfx-main .rounded-lg.border[class*="bg-white"],
+.dark .vfx-main .rounded-lg.border[class*="dark:bg-"] {
+  border-color: #30303b !important;
+}
+.dark .vfx-main .rounded-xl.border[class*="bg-white"],
+.dark .vfx-main .rounded-2xl.border[class*="bg-white"],
+.dark .vfx-main .rounded-xl.border[class*="dark:bg-\[\#11131B\]"],
+.dark .vfx-main .rounded-2xl.border[class*="dark:bg-\[\#11131B\]"] {
+  background-color: #1b1b23 !important;
+}
+.dark .vfx-main .bg-white { background-color: #1b1b23 !important; }
+.dark .vfx-main .bg-slate-50 { background-color: #20202a !important; }
+.dark .vfx-main .bg-slate-100 { background-color: #24232d !important; }
+.dark .vfx-main .bg-black\/20 { background-color: #191820 !important; }
+.dark .vfx-main .bg-black\/25 { background-color: #191820 !important; }
+.dark .vfx-main .bg-black\/30 { background-color: #17171e !important; }
+.dark .vfx-main .bg-black\/40 { background-color: #17171e !important; }
+.dark .vfx-main .border-slate-200,
+.dark .vfx-main .border-slate-300,
+.dark .vfx-main [class*="border-white/10"] { border-color: #30303b !important; }
+.dark .vfx-main [class*="border-slate-200/"] { border-color: #30303b !important; }
+.dark .vfx-main [class*="divide-slate-200"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #30303b !important;
+}
+.dark .vfx-main .hover\:bg-slate-50:hover,
+.dark .vfx-main .hover\:bg-slate-100:hover { background-color: #24232d !important; }
+.dark .vfx-main .hover\:bg-white\/\[0\.02\]:hover,
+.dark .vfx-main .hover\:bg-white\/5:hover { background-color: rgba(255,255,255,.045) !important; }
+
+/* The home page: one calm welcome surface, no oversized glow effects. */
+.dark .vfx-home-hero {
+  min-height: 300px;
+  padding: clamp(24px, 4vw, 48px) !important;
+  border: 1px solid #383342 !important;
+  border-radius: 17px !important;
+  background: linear-gradient(135deg, #1d1b25 0%, #1a1921 58%, #211b2b 100%) !important;
+  box-shadow: none !important;
+}
+.dark .vfx-home-hero > [aria-hidden="true"] { display: none !important; }
+.dark .vfx-home-hero h1 {
+  max-width: 780px;
+  margin-top: 20px;
+  color: #f1edf6 !important;
+  font-size: clamp(26px, 3.2vw, 42px) !important;
+  line-height: 1.55;
+}
+.dark .vfx-home-hero p { color: #b1aab9 !important; max-width: 700px; }
+.dark .vfx-home-hero button { min-height: 42px; border-radius: 10px; box-shadow: none !important; }
+.dark .vfx-home-hero button.bg-violet-600 { background: #8056d9 !important; }
+.dark .vfx-home-feature-grid { gap: 12px; }
+.dark .vfx-home-feature-grid > button {
+  min-height: 170px;
+  border: 1px solid #30303b !important;
+  border-radius: 14px !important;
+  background: #1b1b23 !important;
+  box-shadow: none !important;
+}
+.dark .vfx-home-feature-grid > button:hover {
+  border-color: rgba(167,139,250,.42) !important;
+  background: #201e29 !important;
+}
+.dark .vfx-home-feature-grid > button > div:first-child {
+  width: 38px; height: 38px; border-radius: 10px;
+}
+.dark .vfx-home-feature-grid > button h2 { color: #e8e3ee !important; }
+.dark .vfx-home-recent {
+  border-color: #30303b !important;
+  border-radius: 14px !important;
+  background: #1b1b23 !important;
+}
+
+/* Clean, neutral interactive controls across the site. */
+.dark .vfx-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.dark .vfx-shell select,
+.dark .vfx-shell textarea {
+  border-color: #34313e;
+  border-radius: 9px;
+  background-color: #191820;
+  color: #ebe7f1;
+}
+.dark .vfx-shell input::placeholder,
+.dark .vfx-shell textarea::placeholder { color: #777382; }
+.dark .vfx-shell input:focus,
+.dark .vfx-shell select:focus,
+.dark .vfx-shell textarea:focus {
+  border-color: rgba(167,139,250,.68);
+  box-shadow: 0 0 0 3px rgba(139,92,246,.09);
+}
+.dark .vfx-shell input[type="checkbox"],
+.dark .vfx-shell input[type="radio"] { accent-color: #9b78ee; }
+.dark .vfx-shell select option { color: #ebe7f1; background: #1b1b23; }
+.dark .vfx-shell button { transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease, transform .15s ease; }
+.dark .vfx-main button[class*="bg-violet-600"],
+.dark .vfx-main button[class*="bg-violet-700"] {
+  border-color: rgba(196,181,253,.12);
+  background: #8056d9 !important;
+  box-shadow: none !important;
+}
+.dark .vfx-main button[class*="bg-violet-600"]:hover,
+.dark .vfx-main button[class*="bg-violet-700"]:hover { background: #9168e8 !important; }
+.dark .vfx-main button[class*="border-slate-200"]:not([class*="bg-violet-"]) {
+  border-color: #373440 !important;
+}
+.dark .vfx-main button[class*="border-slate-200"]:not([class*="bg-violet-"]):hover {
+  border-color: #50495d !important;
+}
+.dark .vfx-main button:focus-visible,
+.dark .vfx-main input:focus-visible,
+.dark .vfx-main select:focus-visible,
+.dark .vfx-main textarea:focus-visible {
+  outline: 2px solid rgba(167,139,250,.75);
+  outline-offset: 2px;
+}
+
+/* Segmented controls, tabs and step navigation. */
+.dark .vfx-main [class*="bg-slate-100"][class*="rounded-lg"],
+.dark .vfx-main [class*="bg-slate-100"][class*="rounded-xl"],
+.dark .vfx-main [class*="bg-black/40"][class*="rounded-lg"] {
+  border-color: #30303b;
+  background-color: #17171e !important;
+}
+.dark .vfx-stepper {
+  padding: 7px;
+  border-color: #30303b;
+  border-radius: 14px;
+  background: #191820;
+}
+.dark .vfx-step-card {
+  min-height: 62px;
+  border-color: #30303b !important;
+  border-radius: 10px !important;
+  background: #1d1c24 !important;
+  box-shadow: none !important;
+}
+.dark .vfx-step-card:hover { border-color: #514762 !important; background: #23212c !important; }
+.dark .vfx-step-card[aria-current="step"] {
+  border-color: rgba(167,139,250,.50) !important;
+  background: rgba(139,92,246,.13) !important;
+  box-shadow: inset 2px 0 0 #a78bfa !important;
+}
+
+/* Project list, registries and tabular data. */
+.dark .vfx-page-projects input,
+.dark .vfx-page-api-hub input,
+.dark .vfx-page-settings input { color-scheme: dark; }
+.dark .vfx-main table { border-color: #30303b; }
+.dark .vfx-main th {
+  color: #d2ccda;
+  background: #20202a;
+  border-color: #34313e !important;
+}
+.dark .vfx-main td { border-color: #30303b !important; color: #c4bdcb; }
+.dark .vfx-main pre,
+.dark .vfx-main code {
+  border-color: #34313e;
+  border-radius: 9px;
+  color: #dcd5e7;
+  background: #17171e;
+}
+.dark .vfx-main [class*="border-dashed"] { border-color: #44404d !important; }
+
+/* Notices retain semantic colors but are less saturated. */
+.dark .vfx-main [class*="bg-amber-500/10"] { background: rgba(245,158,11,.075) !important; }
+.dark .vfx-main [class*="bg-red-500/10"] { background: rgba(239,68,68,.075) !important; }
+.dark .vfx-main [class*="bg-emerald-500/10"] { background: rgba(16,185,129,.075) !important; }
+.dark .vfx-main [class*="bg-violet-500/10"] { background: rgba(139,92,246,.09) !important; }
+.dark .vfx-main [class*="bg-violet-500/5"] { background: rgba(139,92,246,.045) !important; }
+
+/* Modal and confirmation surfaces. */
+.dark [role="dialog"],
+.dark .vfx-shell [class*="modal"],
+.dark .vfx-shell [class*="dialog"] {
+  border-color: #393543;
+  color: #e9e5ef;
+  background-color: #1b1b23;
+}
+.dark .vfx-shell [class*="fixed"][class*="inset-0"][class*="bg-black/"] {
+  backdrop-filter: blur(3px);
+}
+
+/* Consistent spacing and low-noise typography on desktop and compact screens. */
+@media (min-width: 1024px) {
+  .dark .vfx-shell > .vfx-sidebar { flex-basis: 15rem; width: 15rem; }
+  .dark .vfx-main { padding-inline: clamp(20px, 2vw, 32px); }
+}
+@media (max-width: 760px) {
+  .dark .vfx-topbar { padding-inline: 11px; }
+  .dark .vfx-main { padding: 12px; }
+  .dark .vfx-home-hero { padding: 22px !important; min-height: 0; }
+  .dark .vfx-home-feature-grid { grid-template-columns: 1fr; }
+  .dark .vfx-home-feature-grid > button { min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dark .vfx-shell *,
+  .dark .vfx-shell *::before,
+  .dark .vfx-shell *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}

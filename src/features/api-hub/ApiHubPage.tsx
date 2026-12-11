@@ -216,7 +216,7 @@ export function ApiHubPage({
   const errorCount = connections.filter((c) => c.status === 'Error').length;
 
   return (
-    <div className="space-y-6">
+    <div className="vfx-page vfx-page-api-hub space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-slate-900 dark:text-zinc-100">

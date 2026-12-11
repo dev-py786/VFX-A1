@@ -5,7 +5,7 @@ export function AboutPage() {
   const uiLanguage = useUiLanguage();
   const tx = (value: string) => translateUiText(uiLanguage, value);
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="vfx-page vfx-page-about space-y-6 max-w-4xl">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900 dark:text-zinc-100">
           {tx("About VFX – Cinematic Studio")}

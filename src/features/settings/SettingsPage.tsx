@@ -28,7 +28,7 @@ export function SettingsPage({ settings, onUpdateSettings, onClearLocalData }: S
   const [clearedBanner, setClearedBanner] = useState(false);
 
   return (
-    <div className="space-y-6 max-w-5xl">
+    <div className="vfx-page vfx-page-settings space-y-6 max-w-5xl">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900 dark:text-zinc-100">
           {tx("Studio Settings & Administration")}

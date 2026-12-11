@@ -76,7 +76,7 @@ export function MyProjectsPage({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="vfx-page vfx-page-projects space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-slate-900 dark:text-zinc-100">{tx("My Projects")}</h1>
