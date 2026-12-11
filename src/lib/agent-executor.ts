@@ -41,6 +41,7 @@ export interface AgentExecutionContext {
   project: Project;
   projects: Project[];
   connections: ApiConnectionMetadata[];
+  modelIds: string[];
   routing: TaskRoutingRule[];
   providerKey: NativeAiProvider;
   modelName: string;
@@ -209,16 +210,7 @@ export async function executeAgentAction(
     }
 
     case 'update_project_settings': {
-      const patch = normalizeProjectSettingsPatch(args.settings, project, context.connections.map(() => ''))
-      const modelIds = context.connections.length > 0 ? undefined : undefined;
-      void modelIds;
-      const settingsPatch = normalizeProjectSettingsPatch(args.settings, project, (context as unknown as { modelIds?: string[] }).modelIds ?? []);
-      // The executor context's target model list is not persisted with connections.
-      // A requested model can only be accepted when the current project already uses it.
-      if (typeof record(args.settings).targetVideoModelId === 'string') {
-        const requested = String(record(args.settings).targetVideoModelId);
-        if (requested === project.settings.targetVideoModelId) settingsPatch.targetVideoModelId = requested;
-      }
+      const settingsPatch = normalizeProjectSettingsPatch(args.settings, project, context.modelIds);
       if (Object.keys(settingsPatch).length === 0) return { success: false, summary: 'تنظیمات قابل‌اعتماد و معتبری برای تغییر پیدا نشد.' };
       const next = { ...project.settings, ...settingsPatch };
       const projectPatch = { settings: next };
