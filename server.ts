@@ -185,6 +185,7 @@ app.delete('/api/hub/secrets/:providerKey', rateLimit(12, 60_000), (req, res) =>
 const TestConnectionSchema = z.object({
   connectionName: z.string().min(1).max(120),
   providerKey: z.string().min(1).max(60),
+  modelName: z.string().max(100).optional(),
   baseUrl: z.string().max(500).optional().default(''),
   protocol: z.enum(['REST/JSON', 'GraphQL', 'WebSocket', 'Webhook']),
   timeoutMs: z.number().int().min(1000).max(60000).optional().default(8000),
@@ -198,7 +199,7 @@ app.post('/api/hub/test-connection', rateLimit(20, 60_000), async (req, res) => 
     return;
   }
 
-  const { connectionName, providerKey, baseUrl, protocol, timeoutMs } = parsed.data;
+  const { connectionName, providerKey, modelName, baseUrl, protocol, timeoutMs } = parsed.data;
 
   if (protocol !== 'REST/JSON') {
     const log = pushLog({
@@ -214,7 +215,7 @@ app.post('/api/hub/test-connection', rateLimit(20, 60_000), async (req, res) => 
 
   if (providerKey === 'gemini' || providerKey === 'openai' || providerKey === 'anthropic') {
     try {
-      const result = await testNativeProviderConnection(providerKey, timeoutMs);
+      const result = await testNativeProviderConnection(providerKey, timeoutMs, modelName);
       const log = pushLog({
         providerName: connectionName,
         taskType: 'connection_test',

@@ -16,7 +16,7 @@ export function isGeminiConfigured(): boolean {
   return Boolean(apiKey && apiKey.trim().length > 0);
 }
 
-function createGeminiClient(): GoogleGenAI {
+function createGeminiClient(timeoutMs?: number): GoogleGenAI {
   const apiKey = getStoredSecret('gemini') || process.env.GEMINI_API_KEY;
   if (!apiKey || !apiKey.trim()) {
     throw new Error('Gemini API key is not configured. Add it in API Hub or the server environment.');
@@ -27,6 +27,7 @@ function createGeminiClient(): GoogleGenAI {
       headers: {
         'User-Agent': 'aistudio-build',
       },
+      ...(timeoutMs ? { timeout: timeoutMs } : {}),
     },
   });
 }
@@ -397,8 +398,8 @@ ${input.projectSummaryJson}`;
 }
 
 
-export async function runGeminiAgentTurn(input: { modelName?: string; prompt: string }) {
-  const ai = createGeminiClient();
+export async function runGeminiAgentTurn(input: { modelName?: string; prompt: string; timeoutMs?: number }) {
+  const ai = createGeminiClient(input.timeoutMs);
   const model = getSafeModelName(input.modelName);
   const geminiPrompt = input.prompt + '\n\nGEMINI RESPONSE FORMAT OVERRIDE: Return actions as objects with exactly these keys: toolName (the exact allow-listed tool ID), summary (short explanation), and argumentsJson (a JSON-encoded string containing the arguments object). Do not use the generic arguments object field for Gemini.';
   const response = await ai.models.generateContent({

@@ -63,6 +63,7 @@ export async function testHubConnection(
     body: JSON.stringify({
       connectionName: conn.name,
       providerKey: conn.providerKey,
+      modelName: conn.modelName,
       baseUrl: conn.baseUrl,
       protocol: conn.protocol,
       secretEnvVarName: conn.secretEnvVarName,

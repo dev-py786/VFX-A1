@@ -68,7 +68,11 @@ async function detailedProviderResponseError(provider: string, response: Respons
   return new Error(detail ? base + ' Provider detail: ' + detail : base);
 }
 
-export async function testNativeProviderConnection(provider: NativeAiProvider, timeoutMs = 8000) {
+export async function testNativeProviderConnection(
+  provider: NativeAiProvider,
+  timeoutMs = 8000,
+  requestedModel?: string,
+) {
   const apiKey = getProviderKey(provider);
   const started = Date.now();
   const controller = new AbortController();
@@ -88,16 +92,35 @@ export async function testNativeProviderConnection(provider: NativeAiProvider, t
       url = 'https://api.anthropic.com/v1/models';
     }
     const response = await fetch(url, { method: 'GET', headers, signal: controller.signal });
-    const latencyMs = Date.now() - started;
     if (!response.ok) throw responseError(PROVIDERS[provider].name, response.status);
-    return {
-      ok: true, status: response.status, latencyMs, secretConfigured: true,
-      message: PROVIDERS[provider].name + ' API key accepted; the model-list endpoint responded successfully.',
-    };
   } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') throw new Error(PROVIDERS[provider].name + ' connection test timed out.');
+    if (error instanceof Error && error.name === 'AbortError') throw new Error(PROVIDERS[provider].name + ' model-list request timed out.');
     throw error;
-  } finally { clearTimeout(timer); }
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const modelName = requestedModel?.trim() || PROVIDERS[provider].defaultModel;
+  // Validate the same structured JSON output and model route that the real Agent chat uses.
+  const result = await runProviderAgentTurn(provider, {
+    projectContext: JSON.stringify({ purpose: 'API Hub live Agent inference smoke test' }),
+    messages: [{
+      role: 'user',
+      content: 'این فقط آزمایش اتصال است. در یک جمله کوتاه تأیید کن که آماده‌ای؛ هیچ ابزاری اجرا نکن.',
+    }],
+    skills: [],
+    modelName,
+    timeoutMs,
+  });
+
+  return {
+    ok: true,
+    status: 200,
+    latencyMs: Date.now() - started,
+    secretConfigured: true,
+    modelUsed: result.modelUsed,
+    message: PROVIDERS[provider].name + ' Agent inference succeeded using ' + result.modelUsed + '.',
+  };
 }
 
 function extractJsonText(value: string): string {
@@ -129,10 +152,11 @@ async function requestProviderJson(
   prompt: string,
   images: Array<{ mimeType: string; base64: string; label: string }>,
   maxOutputTokens: number,
+  timeoutMs = 120_000,
 ): Promise<string> {
   const apiKey = getProviderKey(provider);
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 120_000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     if (provider === 'openai') {
       const content: Array<Record<string, unknown>> = [{ type: 'input_text', text: prompt }];
@@ -303,6 +327,7 @@ interface AgentTurnInput {
   skills: Array<{ name: string; description: string; instructions: string; toolIds: string[] }>;
   modelName?: string;
   finalizeOnly?: boolean;
+  timeoutMs?: number;
 }
 
 function buildAgentPrompt(input: AgentTurnInput): string {
@@ -345,7 +370,7 @@ const AgentTurnSchema = z.object({
 export async function runProviderAgentTurn(provider: NativeAiProvider, input: AgentTurnInput) {
   const prompt = buildAgentPrompt(input);
   if (provider === 'gemini') {
-    const result = await runGeminiAgentTurn({ modelName: input.modelName, prompt });
+    const result = await runGeminiAgentTurn({ modelName: input.modelName, prompt, timeoutMs: input.timeoutMs });
     return { ...result, actions: input.finalizeOnly ? [] : result.actions };
   }
 
@@ -359,6 +384,7 @@ export async function runProviderAgentTurn(provider: NativeAiProvider, input: Ag
     prompt,
     [],
     8000,
+    input.timeoutMs ?? 120_000,
   );
   const parsed = AgentTurnSchema.parse(JSON.parse(rawText));
   const allowed = new Set(AGENT_TOOL_CATALOG.map((tool) => tool.id));
