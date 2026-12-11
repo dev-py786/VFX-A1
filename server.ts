@@ -33,8 +33,8 @@ function safeDiagnosticMessage(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error ?? 'Unknown error');
   return raw
     .replace(/(?:sk-ant-[A-Za-z0-9_-]{12,}|sk-[A-Za-z0-9_-]{12,}|AIza[0-9A-Za-z_-]{20,})/g, '[redacted]')
-    .replace(/(?:api[_ -]?key|authorization|x-api-key)\\s*[:=]\\s*[^\\s,;]+/gi, '$1=[redacted]')
-    .replace(/[\\r\\n\\t]+/g, ' ')
+    .replace(/(api[_ -]?key|authorization|x-api-key)\s*[:=]\s*[^\s,;]+/gi, '$1=[redacted]')
+    .replace(/[\r\n\t]+/g, ' ')
     .slice(0, 650);
 }
 
