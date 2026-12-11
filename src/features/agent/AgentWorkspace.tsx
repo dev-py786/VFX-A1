@@ -52,6 +52,8 @@ interface AgentWorkspaceProps {
   onCreateProject: (name?: string, description?: string, musicGenreStyle?: string) => Project;
   onSwitchProject: (projectId: string) => Project | null;
   onRenameProject: (projectId: string, name: string) => Promise<void>;
+  onDuplicateProject: (projectId: string) => Promise<Project | null>;
+  onToggleArchiveProject: (projectId: string) => Promise<Project | null>;
   onUpdateRouting: (routing: TaskRoutingRule[]) => Promise<void>;
   onNavigateToStudioStep: (step: 'details' | 'assets' | 'analysis' | 'camera' | 'output') => void;
   onOpenApiHub: () => void;
@@ -188,6 +190,8 @@ export function AgentWorkspace({
   onCreateProject,
   onSwitchProject,
   onRenameProject,
+  onDuplicateProject,
+  onToggleArchiveProject,
   onUpdateRouting,
   onNavigateToStudioStep,
   onOpenApiHub,
@@ -389,6 +393,8 @@ export function AgentWorkspace({
           onCreateProject,
           onSwitchProject,
           onRenameProject,
+          onDuplicateProject,
+          onToggleArchiveProject,
           onUpdateRouting,
           skills: workingSkills,
           onUpdateSkills: async (nextSkills) => {

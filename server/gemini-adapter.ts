@@ -431,7 +431,7 @@ export async function runGeminiAgentTurn(input: { modelName?: string; prompt: st
 
   const parsed = GeminiAgentTurnSchema.parse(JSON.parse((response.text ?? '{}').trim()));
   const allowed = new Set([
-    'get_workspace_status', 'create_project', 'switch_project', 'rename_project', 'apply_template',
+    'get_workspace_status', 'create_project', 'switch_project', 'rename_project', 'duplicate_project', 'toggle_project_archive', 'apply_template',
     'update_project_brief', 'update_project_settings', 'update_camera_direction', 'update_camera_scene',
     'configure_pro_camera_timeline', 'update_performance_direction', 'set_cinematic_look',
     'analyze_project_references', 'generate_shot_plan_and_prompts', 'edit_shot_timeline',

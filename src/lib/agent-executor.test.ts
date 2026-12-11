@@ -30,6 +30,12 @@ function makeContext(project = createBlankProject()) {
     },
     onSwitchProject: (id) => id === current.id ? current : null,
     onRenameProject: async (id, name) => { if (id === current.id) current = { ...current, name }; },
+    onDuplicateProject: async (id) => id === current.id ? { ...current, id: current.id + '-copy', name: current.name + ' (Copy)' } : null,
+    onToggleArchiveProject: async (id) => {
+      if (id !== current.id) return null;
+      current = { ...current, status: current.status === 'Archived' ? 'Draft' : 'Archived' };
+      return current;
+    },
     onUpdateRouting: async (next) => { routing = next; },
     skills: [],
     onUpdateSkills: async () => undefined,
@@ -121,4 +127,20 @@ test('Agent cannot switch to a project outside the local project list', async ()
   const state = makeContext();
   const result = await executeAgentAction(action('switch_project', { projectId: 'unknown-project' }), state.context);
   assert.equal(result.success, false);
+});
+
+
+test('Agent can duplicate and archive/restore projects without destructive deletion', async () => {
+  const state = makeContext();
+  const duplicate = await executeAgentAction(action('duplicate_project', { projectId: state.getProject().id }), state.context);
+  assert.equal(duplicate.success, true);
+  assert.equal((duplicate.data as { projectId: string }).projectId, state.getProject().id + '-copy');
+
+  const archived = await executeAgentAction(action('toggle_project_archive', { projectId: state.getProject().id }), state.context);
+  assert.equal(archived.success, true);
+  assert.equal(state.getProject().status, 'Archived');
+
+  const restored = await executeAgentAction(action('toggle_project_archive', { projectId: state.getProject().id }), state.context);
+  assert.equal(restored.success, true);
+  assert.equal(state.getProject().status, 'Draft');
 });

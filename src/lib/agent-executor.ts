@@ -49,6 +49,8 @@ export interface AgentExecutionContext {
   onCreateProject: (name?: string, description?: string, musicGenreStyle?: string) => Project;
   onSwitchProject: (projectId: string) => Project | null;
   onRenameProject: (projectId: string, name: string) => Promise<void>;
+  onDuplicateProject: (projectId: string) => Promise<Project | null>;
+  onToggleArchiveProject: (projectId: string) => Promise<Project | null>;
   onUpdateRouting: (routing: TaskRoutingRule[]) => Promise<void>;
   skills: AgentSkill[];
   onUpdateSkills: (skills: AgentSkill[]) => Promise<void>;
@@ -182,6 +184,20 @@ export async function executeAgentAction(
       if (name.length > 120) return { success: false, summary: 'نام پروژه بیش از حد طولانی است.' };
       await context.onRenameProject(projectId, name);
       return toolSuccess('نام پروژه به «' + name + '» تغییر کرد.');
+    }
+
+    case 'duplicate_project': {
+      const projectId = stringArg(args, 'projectId', project.id);
+      const duplicated = await context.onDuplicateProject(projectId);
+      if (!duplicated) return { success: false, summary: 'پروژه‌ای برای کپی‌کردن پیدا نشد.' };
+      return { success: true, summary: 'یک کپی مستقل از «' + duplicated.name + '» ساخته شد.', data: { projectId: duplicated.id, name: duplicated.name } };
+    }
+
+    case 'toggle_project_archive': {
+      const projectId = stringArg(args, 'projectId', project.id);
+      const updated = await context.onToggleArchiveProject(projectId);
+      if (!updated) return { success: false, summary: 'پروژه‌ای با این شناسه پیدا نشد.' };
+      return { success: true, summary: updated.status === 'Archived' ? 'پروژه بایگانی شد.' : 'پروژه از بایگانی خارج شد.', data: { projectId: updated.id, status: updated.status } };
     }
 
     case 'apply_template': {

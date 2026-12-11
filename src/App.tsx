@@ -226,6 +226,38 @@ export default function App() {
     await handleRenameProject(projectId, name);
   };
 
+  const handleAgentDuplicateProject = async (projectId: string): Promise<Project | null> => {
+    const target = activeProject.id === projectId ? activeProject : projects.find((item) => item.id === projectId);
+    if (!target) return null;
+    const now = new Date().toISOString();
+    const copy: Project = {
+      ...target,
+      id: 'proj-' + Date.now().toString(36),
+      name: target.name + ' (Copy)',
+      createdAt: now,
+      updatedAt: now,
+    };
+    await saveLocalProject(copy);
+    setProjects((prev) => [copy, ...prev.filter((item) => item.id !== copy.id)]);
+    return copy;
+  };
+
+  const handleAgentToggleArchiveProject = async (projectId: string): Promise<Project | null> => {
+    const target = activeProject.id === projectId ? activeProject : projects.find((item) => item.id === projectId);
+    if (!target) return null;
+    const updated: Project = {
+      ...target,
+      status: target.status === 'Archived' ? 'Draft' : 'Archived',
+      updatedAt: new Date().toISOString(),
+    };
+    await saveLocalProject(updated);
+    setProjects((prev) => prev.some((item) => item.id === projectId)
+      ? prev.map((item) => item.id === projectId ? updated : item)
+      : [updated, ...prev]);
+    if (activeProject.id === projectId) setActiveProject(updated);
+    return updated;
+  };
+
   const handleAgentNavigateToStudioStep = (step: StudioStep) => {
     setStudioStep(step);
     setActivePage('studio');
@@ -554,6 +586,8 @@ export default function App() {
               onCreateProject={handleAgentCreateProject}
               onSwitchProject={handleAgentSwitchProject}
               onRenameProject={handleAgentRenameProject}
+              onDuplicateProject={handleAgentDuplicateProject}
+              onToggleArchiveProject={handleAgentToggleArchiveProject}
               onUpdateRouting={handleUpdateRouting}
               onNavigateToStudioStep={handleAgentNavigateToStudioStep}
               onOpenApiHub={() => setActivePage('api-hub')}
