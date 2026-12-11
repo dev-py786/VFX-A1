@@ -16,6 +16,8 @@ import {
   Trash2,
   Video,
   X,
+  Sparkles,
+  ChevronDown,
 } from 'lucide-react';
 import type { AgentChatMessage, AgentSkill, AgentActionResult } from '../../types/agent';
 import type {
@@ -511,52 +513,58 @@ export function AgentWorkspace({
   ];
 
   return (
-    <div className="vfx-agent-workspace vfx-agent-minimal-chat">
-      <header className="vfx-agent-minimal-header">
-        <div className="vfx-agent-minimal-brand">
-          <div className="vfx-agent-minimal-mark"><Bot className="h-4 w-4" /></div>
-          <div className="min-w-0">
-            <div className="vfx-agent-minimal-title">VFX Agent</div>
-            <div className="vfx-agent-minimal-subtitle">دستیار خلاق پروژه</div>
+    <div className="vfx-chat-experience">
+      <header className="vfx-chat-header">
+        <div className="vfx-chat-brand">
+          <div className="vfx-chat-brand-mark"><Sparkles className="h-5 w-5" /></div>
+          <div className="vfx-chat-brand-copy">
+            <h1>VFX Assistant</h1>
+            <p>همراه هوشمند ساخت موزیک‌ویدئو</p>
           </div>
         </div>
 
-        <div className="vfx-agent-minimal-center">
-          <label className="vfx-agent-project-picker">
-            <BookOpen className="h-3.5 w-3.5" />
+        <div className="vfx-chat-project">
+          <span className="vfx-chat-overline">پروژه فعال</span>
+          <label className="vfx-chat-project-select">
+            <BookOpen className="h-4 w-4" />
             <select value={project.id} onChange={(event) => onSwitchProject(event.target.value)} aria-label="انتخاب پروژه">
               <option value={project.id}>{project.name}</option>
               {projects.filter((item) => item.id !== project.id).map((item) => (
                 <option key={item.id} value={item.id}>{item.name}</option>
               ))}
             </select>
+            <ChevronDown className="vfx-chat-select-chevron h-3.5 w-3.5" />
           </label>
-          <span className="vfx-agent-project-meta">{project.assets.length} رفرنس · {project.shots.length} شات</span>
+          <span className="vfx-chat-project-stats">{project.assets.length} رفرنس <i /> {project.shots.length} شات</span>
         </div>
 
-        <div className="vfx-agent-minimal-actions">
-          <span className={providerReady ? 'vfx-agent-status-pill is-ready' : 'vfx-agent-status-pill is-warning'}>
-            <span className="vfx-agent-state-dot" />
-            {PROVIDER_LABELS_LOCAL(agentProvider)}
-          </span>
+        <div className="vfx-chat-header-actions">
+          <div className={providerReady ? 'vfx-chat-provider-badge is-ready' : 'vfx-chat-provider-badge is-warning'}>
+            <span className="vfx-chat-status-light" />
+            <span>{PROVIDER_LABELS_LOCAL(agentProvider)}</span>
+            <span className="vfx-chat-provider-divider" />
+            <span className="vfx-chat-model-name" title={agentModel || modelName}>{agentModel || modelName || 'مدل انتخاب نشده'}</span>
+          </div>
           <button type="button" onClick={() => setSkillsOpen((value) => !value)} aria-expanded={skillsOpen}
-            className={skillsOpen ? 'vfx-agent-minimal-icon-btn is-active' : 'vfx-agent-minimal-icon-btn'}
-            title="تنظیمات Agent" aria-label="تنظیمات Agent">
+            className={skillsOpen ? 'vfx-chat-header-button is-active' : 'vfx-chat-header-button'}
+            title="تنظیمات و مهارت‌ها" aria-label="تنظیمات و مهارت‌ها">
             <SlidersHorizontal className="h-4 w-4" />
+            <span>تنظیمات</span>
           </button>
-          <button type="button" onClick={handleNewConversation} className="vfx-agent-minimal-icon-btn"
+          <button type="button" onClick={handleNewConversation} className="vfx-chat-new-button"
             title="گفت‌وگوی جدید" aria-label="گفت‌وگوی جدید">
             <MessageSquarePlus className="h-4 w-4" />
+            <span>گفت‌وگوی جدید</span>
           </button>
         </div>
       </header>
 
       {skillsOpen && (
-        <section className="vfx-agent-settings vfx-agent-settings-minimal">
+        <section className="vfx-chat-settings-popover vfx-agent-settings">
           <div className="vfx-agent-settings-heading">
             <div>
-              <h2>تنظیمات گفتگو</h2>
-              <p>انتخاب اتصال و مدیریت مهارت‌هایی که در اختیار Agent قرار دارند.</p>
+              <h2>تنظیمات دستیار</h2>
+              <p>اتصال هوش مصنوعی، مدل فعال و مهارت‌هایی که در اختیار Agent قرار دارند.</p>
             </div>
             <button type="button" onClick={() => setSkillsOpen(false)} aria-label="بستن تنظیمات" className="vfx-agent-close-button"><X className="h-4 w-4" /></button>
           </div>
@@ -570,55 +578,55 @@ export function AgentWorkspace({
               <div className="vfx-agent-select-grid">
                 <label><span>ارائه‌دهنده</span>
                   <select value={agentProvider} onChange={(event) => {
-                    const next=event.target.value as NativeAiProvider;
+                    const next = event.target.value as NativeAiProvider;
                     setAgentProvider(next); setAgentModel(''); setAgentSelectionTouched(true);
                   }} className="vfx-agent-select">
-                    {(['gemini','openai','anthropic'] as NativeAiProvider[]).map((item)=><option key={item} value={item}>{PROVIDER_LABELS_LOCAL(item)}{providerAvailability[item]?'':' · تنظیم‌نشده'}</option>)}
+                    {(['gemini', 'openai', 'anthropic'] as NativeAiProvider[]).map((item) => <option key={item} value={item}>{PROVIDER_LABELS_LOCAL(item)}{providerAvailability[item] ? '' : ' · تنظیم‌نشده'}</option>)}
                   </select>
                 </label>
                 <label><span>مدل فعال</span>
-                  <select value={agentModel} onChange={(event)=>{setAgentModel(event.target.value);setAgentSelectionTouched(true);}} className="vfx-agent-select">
-                    {providerModels.map((item)=><option key={item.id} value={item.modelId}>{item.displayName}</option>)}
-                    {!providerModels.some((item)=>item.modelId===agentModel)&&agentModel&&<option value={agentModel}>{agentModel}</option>}
+                  <select value={agentModel} onChange={(event) => { setAgentModel(event.target.value); setAgentSelectionTouched(true); }} className="vfx-agent-select">
+                    {providerModels.map((item) => <option key={item.id} value={item.modelId}>{item.displayName}</option>)}
+                    {!providerModels.some((item) => item.modelId === agentModel) && agentModel && <option value={agentModel}>{agentModel}</option>}
                   </select>
                 </label>
               </div>
               <div className="vfx-agent-settings-links">
-                {agentSelectionTouched&&<button type="button" onClick={()=>{setAgentSelectionTouched(false);setAgentProvider(providerKey);setAgentModel(modelName);}}>بازگشت به مسیر API Hub</button>}
+                {agentSelectionTouched && <button type="button" onClick={() => { setAgentSelectionTouched(false); setAgentProvider(providerKey); setAgentModel(modelName); }}>بازگشت به مسیر API Hub</button>}
                 <button type="button" onClick={onOpenApiHub}>مدیریت کلیدها و مسیرها</button>
               </div>
-              <div className={providerReady?'vfx-agent-connection-note is-ready':'vfx-agent-connection-note is-warning'}>
-                {providerReady?'اتصال این ارائه‌دهنده روی سرور فعال است.':'برای ارسال پیام، ابتدا کلید این ارائه‌دهنده را در API Hub ذخیره کن.'}
+              <div className={providerReady ? 'vfx-agent-connection-note is-ready' : 'vfx-agent-connection-note is-warning'}>
+                {providerReady ? 'اتصال این ارائه‌دهنده روی سرور فعال است.' : 'برای ارسال پیام، ابتدا کلید این ارائه‌دهنده را در API Hub ذخیره کن.'}
               </div>
             </div>
 
             <div className="vfx-agent-settings-card vfx-agent-skills-card">
               <div className="vfx-agent-card-heading">
                 <div><h3>مهارت‌ها</h3><p>{enabledSkills.length} مهارت فعال از {skills.length} مهارت</p></div>
-                <button type="button" onClick={()=>setSkillFormOpen((value)=>!value)} className="vfx-agent-primary-small"><Plus className="h-3.5 w-3.5"/> مهارت جدید</button>
+                <button type="button" onClick={() => setSkillFormOpen((value) => !value)} className="vfx-agent-primary-small"><Plus className="h-3.5 w-3.5" /> مهارت جدید</button>
               </div>
-              {skillFormOpen&&<form onSubmit={handleCreateSkill} className="vfx-agent-skill-form">
-                <input value={skillName} onChange={(event)=>setSkillName(event.target.value)} placeholder="نام مهارت"/>
-                <input value={skillDescription} onChange={(event)=>setSkillDescription(event.target.value)} placeholder="توضیح کوتاه"/>
-                <textarea value={skillInstructions} onChange={(event)=>setSkillInstructions(event.target.value)} rows={3} placeholder="دستورالعمل مهارت..."/>
-                <div className="vfx-agent-tool-picker">{AGENT_TOOL_CATALOG.map((tool)=><label key={tool.id}><input type="checkbox" checked={skillToolIds.includes(tool.id)} onChange={(event)=>setSkillToolIds((current)=>event.target.checked?[...current,tool.id]:current.filter((id)=>id!==tool.id))}/><span>{tool.label}</span></label>)}</div>
-                <div className="vfx-agent-form-actions"><button type="submit" disabled={!skillName.trim()||!skillInstructions.trim()} className="vfx-agent-primary-small">ذخیره مهارت</button><button type="button" onClick={()=>setSkillFormOpen(false)} className="vfx-agent-secondary-small">لغو</button></div>
+              {skillFormOpen && <form onSubmit={handleCreateSkill} className="vfx-agent-skill-form">
+                <input value={skillName} onChange={(event) => setSkillName(event.target.value)} placeholder="نام مهارت" />
+                <input value={skillDescription} onChange={(event) => setSkillDescription(event.target.value)} placeholder="توضیح کوتاه" />
+                <textarea value={skillInstructions} onChange={(event) => setSkillInstructions(event.target.value)} rows={3} placeholder="دستورالعمل مهارت..." />
+                <div className="vfx-agent-tool-picker">{AGENT_TOOL_CATALOG.map((tool) => <label key={tool.id}><input type="checkbox" checked={skillToolIds.includes(tool.id)} onChange={(event) => setSkillToolIds((current) => event.target.checked ? [...current, tool.id] : current.filter((id) => id !== tool.id))} /><span>{tool.label}</span></label>)}</div>
+                <div className="vfx-agent-form-actions"><button type="submit" disabled={!skillName.trim() || !skillInstructions.trim()} className="vfx-agent-primary-small">ذخیره مهارت</button><button type="button" onClick={() => setSkillFormOpen(false)} className="vfx-agent-secondary-small">لغو</button></div>
               </form>}
-              <div className="vfx-agent-skill-list">{skills.map((skill)=><div key={skill.id} className="vfx-agent-skill-row">
-                <input type="checkbox" checked={skill.enabled} onChange={(event)=>void handleToggleSkill(skill.id,event.target.checked)} aria-label={'فعال‌سازی '+skill.name}/>
+              <div className="vfx-agent-skill-list">{skills.map((skill) => <div key={skill.id} className="vfx-agent-skill-row">
+                <input type="checkbox" checked={skill.enabled} onChange={(event) => void handleToggleSkill(skill.id, event.target.checked)} aria-label={'فعال‌سازی ' + skill.name} />
                 <div className="min-w-0 flex-1"><div className="vfx-agent-skill-name">{skill.name}</div><div className="vfx-agent-skill-description">{skill.description}</div></div>
-                {!skill.builtIn&&<button type="button" onClick={()=>void handleRemoveSkill(skill.id)} aria-label="حذف مهارت" className="vfx-agent-delete-skill"><Trash2 className="h-3.5 w-3.5"/></button>}
+                {!skill.builtIn && <button type="button" onClick={() => void handleRemoveSkill(skill.id)} aria-label="حذف مهارت" className="vfx-agent-delete-skill"><Trash2 className="h-3.5 w-3.5" /></button>}
               </div>)}</div>
             </div>
 
             <div className="vfx-agent-settings-card vfx-agent-project-card">
-              <div className="vfx-agent-card-heading"><div><h3>اطلاعات پروژه</h3><p>زمینه‌ای که Agent می‌تواند از آن استفاده کند.</p></div></div>
+              <div className="vfx-agent-card-heading"><div><h3>وضعیت پروژه</h3><p>اطلاعاتی که دستیار در زمینه گفتگو در اختیار دارد.</p></div></div>
               <div className="vfx-agent-project-stats">
-                <StatusRow label="رفرنس‌ها" value={String(project.assets.length)}/>
-                <StatusRow label="شات‌ها" value={String(project.shots.length)}/>
-                <StatusRow label="تحلیل" value={project.analysis.status==='succeeded'?'آماده':project.analysis.status}/>
-                <StatusRow label="پرامپت نهایی" value={project.activePromptDraft.finalPrompt?'آماده':'ساخته نشده'}/>
-                <StatusRow label="نسخه‌های ذخیره‌شده" value={String(project.promptVersions.length)}/>
+                <StatusRow label="رفرنس‌ها" value={String(project.assets.length)} />
+                <StatusRow label="شات‌ها" value={String(project.shots.length)} />
+                <StatusRow label="تحلیل" value={project.analysis.status === 'succeeded' ? 'آماده' : project.analysis.status} />
+                <StatusRow label="پرامپت نهایی" value={project.activePromptDraft.finalPrompt ? 'آماده' : 'ساخته نشده'} />
+                <StatusRow label="نسخه‌های ذخیره‌شده" value={String(project.promptVersions.length)} />
               </div>
               <div className="vfx-agent-tool-summary"><span>{AGENT_TOOL_CATALOG.length} ابزار</span><span>{enabledSkills.length} مهارت فعال</span></div>
             </div>
@@ -626,91 +634,107 @@ export function AgentWorkspace({
         </section>
       )}
 
-      <section className="vfx-agent-chat-stage">
-        {!providerReady&&<div className="vfx-chat-provider-warning">
-          <AlertCircle className="h-4 w-4 shrink-0"/>
+      <section className="vfx-chat-stage">
+        {!providerReady && <div className="vfx-chat-provider-warning">
+          <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{PROVIDER_LABELS_LOCAL(agentProvider)} هنوز کلید API فعال ندارد.</span>
-          <button type="button" onClick={onOpenApiHub}>تنظیم API</button>
+          <button type="button" onClick={onOpenApiHub}>تنظیم اتصال</button>
         </div>}
 
         <div className="vfx-chat-feed">
           <div className="vfx-chat-feed-inner">
-            {loadingLocal&&<div className="vfx-chat-loading"><Loader2 className="h-4 w-4 animate-spin"/> بارگذاری گفت‌وگوی قبلی...</div>}
+            {loadingLocal && <div className="vfx-chat-loading"><Loader2 className="h-4 w-4 animate-spin" /> بارگذاری گفت‌وگوی قبلی...</div>}
 
-            {isFreshConversation&&<div className="vfx-chat-welcome">
-              <div className="vfx-chat-welcome-mark"><Bot className="h-6 w-6"/></div>
-              <div className="vfx-chat-eyebrow">VFX STUDIO · CREATIVE ASSISTANT</div>
-              <h2>امروز چه چیزی می‌سازیم؟</h2>
-              <p>ایده‌ات را بنویس، رفرنس‌ها را اضافه کن یا از من بخواه پروژه را جلو ببرم.</p>
-              <div className="vfx-chat-suggestions">
-                {quickPrompts.map((prompt)=><button type="button" key={prompt} onClick={()=>setMessageDraft(prompt)}>{prompt}</button>)}
+            {isFreshConversation && <div className="vfx-chat-welcome">
+              <div className="vfx-chat-welcome-orbit">
+                <div className="vfx-chat-welcome-mark"><Sparkles className="h-7 w-7" /></div>
               </div>
+              <div className="vfx-chat-eyebrow">YOUR CREATIVE WORKSPACE</div>
+              <h2>از یک ایده شروع کنیم؟</h2>
+              <p>ایده، موسیقی یا رفرنس‌هایت را همین‌جا بیاور. من کمک می‌کنم آن‌ها را به یک موزیک‌ویدیوی سینمایی تبدیل کنیم.</p>
+              <div className="vfx-chat-suggestions">
+                {quickPrompts.map((prompt, index) => (
+                  <button type="button" key={prompt} onClick={() => setMessageDraft(prompt)}>
+                    <span className="vfx-chat-suggestion-icon"><Sparkles className="h-4 w-4" /></span>
+                    <span>{prompt}</span>
+                    <span className="vfx-chat-suggestion-arrow">↗</span>
+                  </button>
+                ))}
+              </div>
+              <div className="vfx-chat-welcome-foot"><span /><span>آماده‌ام، هر وقت تو آماده‌ای</span><span /></div>
             </div>}
 
-            {messages.filter((message)=>!(isFreshConversation&&message.id===WELCOME_MESSAGE.id)).map((message)=>(
-              <div key={message.id} className={message.role==='user'?'vfx-chat-message is-user':'vfx-chat-message is-assistant'}>
-                {message.role==='user'?<div className="vfx-chat-user-bubble"><div className="vfx-chat-message-text">{message.content}</div></div>:<>
-                  <div className="vfx-chat-assistant-avatar"><Bot className="h-4 w-4"/></div>
+            {messages.filter((message) => !(isFreshConversation && message.id === WELCOME_MESSAGE.id)).map((message) => (
+              <div key={message.id} className={message.role === 'user' ? 'vfx-chat-message is-user' : 'vfx-chat-message is-assistant'}>
+                {message.role === 'user' ? <div className="vfx-chat-user-bubble"><div className="vfx-chat-message-text">{message.content}</div></div> : <>
+                  <div className="vfx-chat-assistant-avatar"><Sparkles className="h-4 w-4" /></div>
                   <div className="vfx-chat-assistant-content">
-                    <div className="vfx-chat-assistant-label">VFX AGENT</div>
+                    <div className="vfx-chat-assistant-label"><span>VFX ASSISTANT</span><i /></div>
                     <div className="vfx-chat-message-text">{message.content}</div>
-                    {message.actions&&message.actions.length>0&&<div className="vfx-chat-action-results">
+                    {message.actions && message.actions.length > 0 && <div className="vfx-chat-action-results">
                       <div className="vfx-chat-action-heading">نتیجه‌ی اجرای ابزارها</div>
-                      {message.actions.map((item,index)=>{const definition=AGENT_TOOL_BY_ID[item.tool];return <div key={item.tool+index} className="vfx-chat-tool-result">
-                        {item.success?<CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400"/>:<AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400"/>}
-                        <div className="min-w-0"><div className="vfx-chat-tool-name">{definition?.label??item.tool}</div><div className="vfx-chat-tool-description">{item.result}</div></div>
-                      </div>;})}
+                      {message.actions.map((item, index) => {
+                        const definition = AGENT_TOOL_BY_ID[item.tool];
+                        return <div key={item.tool + index} className="vfx-chat-tool-result">
+                          {item.success ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" /> : <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />}
+                          <div className="min-w-0"><div className="vfx-chat-tool-name">{definition?.label ?? item.tool}</div><div className="vfx-chat-tool-description">{item.result}</div></div>
+                        </div>;
+                      })}
                     </div>}
                   </div>
                 </>}
               </div>
             ))}
 
-            {sending&&<div className="vfx-chat-message is-assistant">
-              <div className="vfx-chat-assistant-avatar"><Bot className="h-4 w-4"/></div>
-              <div className="vfx-chat-thinking"><span className="vfx-chat-thinking-dots"><i/><i/><i/></span> در حال فکر کردن و اجرای ابزارهای لازم...</div>
+            {sending && <div className="vfx-chat-message is-assistant">
+              <div className="vfx-chat-assistant-avatar"><Sparkles className="h-4 w-4" /></div>
+              <div className="vfx-chat-thinking"><span className="vfx-chat-thinking-dots"><i /><i /><i /></span> دارم روی درخواستت کار می‌کنم...</div>
             </div>}
-            <div ref={messageEndRef}/>
+            <div ref={messageEndRef} />
           </div>
         </div>
 
         <form onSubmit={handleSend} className="vfx-chat-composer">
-          <input ref={fileInputRef} type="file" multiple onChange={handleAssetSelected} accept="image/png,image/jpeg,image/webp,audio/mpeg,audio/wav,video/mp4,video/webm,video/quicktime" className="hidden"/>
-          {attachmentsOpen&&<div className="vfx-chat-attachment-menu">
-            <button type="button" disabled={uploading||sending} onClick={()=>handlePickAsset('character')}><ImagePlus className="h-4 w-4"/> کاراکتر</button>
-            <button type="button" disabled={uploading||sending} onClick={()=>handlePickAsset('environment')}><ImagePlus className="h-4 w-4"/> بک‌گراند</button>
-            <button type="button" disabled={uploading||sending} onClick={()=>handlePickAsset('audio')}><Music2 className="h-4 w-4"/> موسیقی</button>
-            <button type="button" disabled={uploading||sending} onClick={()=>handlePickAsset('video')}><Video className="h-4 w-4"/> ویدیوی رفرنس</button>
-            {uploading&&<span><Loader2 className="h-3.5 w-3.5 animate-spin"/> در حال افزودن فایل...</span>}
+          <input ref={fileInputRef} type="file" multiple onChange={handleAssetSelected} accept="image/png,image/jpeg,image/webp,audio/mpeg,audio/wav,video/mp4,video/webm,video/quicktime" className="hidden" />
+          {attachmentsOpen && <div className="vfx-chat-attachment-menu">
+            <div className="vfx-chat-attachment-heading">افزودن به پروژه</div>
+            <button type="button" disabled={uploading || sending} onClick={() => handlePickAsset('character')}><ImagePlus className="h-4 w-4" /> تصویر کاراکتر</button>
+            <button type="button" disabled={uploading || sending} onClick={() => handlePickAsset('environment')}><ImagePlus className="h-4 w-4" /> تصویر محیط</button>
+            <button type="button" disabled={uploading || sending} onClick={() => handlePickAsset('audio')}><Music2 className="h-4 w-4" /> موسیقی</button>
+            <button type="button" disabled={uploading || sending} onClick={() => handlePickAsset('video')}><Video className="h-4 w-4" /> ویدیوی مرجع</button>
+            {uploading && <span><Loader2 className="h-3.5 w-3.5 animate-spin" /> در حال افزودن فایل...</span>}
           </div>}
-          {uploadError&&<p role="alert" className="vfx-chat-upload-error">{uploadError}</p>}
+          {uploadError && <p role="alert" className="vfx-chat-upload-error">{uploadError}</p>}
 
-          <div className="vfx-chat-composer-box">
-            <textarea rows={2} value={messageDraft} onChange={(event)=>setMessageDraft(event.target.value)}
-              onKeyDown={(event)=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();void handleSend();}}}
-              placeholder="پیامت را بنویس..."
-              className="vfx-chat-textarea"/>
-            <div className="vfx-chat-composer-actions">
-              <div className="vfx-chat-composer-tools">
-                <button type="button" disabled={uploading||sending} onClick={()=>setAttachmentsOpen((value)=>!value)}
-                  className={attachmentsOpen?'vfx-chat-tool-button is-active':'vfx-chat-tool-button'} aria-label="افزودن رفرنس" title="افزودن رفرنس">
-                  <Paperclip className="h-4 w-4"/>
-                </button>
-                <span className="vfx-chat-composer-hint"><ShieldCheck className="h-3.5 w-3.5"/> فایل‌ها فقط هنگام استفاده از ابزارهای مرتبط ارسال می‌شوند.</span>
-              </div>
-              <div className="vfx-chat-composer-send-group">
-                <span className="vfx-chat-enter-hint">Enter برای ارسال · Shift + Enter برای خط جدید</span>
-                <button type="submit" disabled={!messageDraft.trim()||sending||loadingLocal||!providerReady} className="vfx-chat-send-button" aria-label="ارسال پیام">
-                  {sending?<Loader2 className="h-4 w-4 animate-spin"/>:<ArrowUp className="h-5 w-5"/>}
-                </button>
+          <div className="vfx-chat-composer-inner">
+            <div className="vfx-chat-composer-box">
+              <textarea rows={2} value={messageDraft} onChange={(event) => setMessageDraft(event.target.value)}
+                onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void handleSend(); } }}
+                placeholder="ایده‌ات را اینجا بنویس..."
+                className="vfx-chat-textarea" />
+              <div className="vfx-chat-composer-actions">
+                <div className="vfx-chat-composer-tools">
+                  <button type="button" disabled={uploading || sending} onClick={() => setAttachmentsOpen((value) => !value)}
+                    className={attachmentsOpen ? 'vfx-chat-tool-button is-active' : 'vfx-chat-tool-button'} aria-label="افزودن فایل" title="افزودن فایل">
+                    <Paperclip className="h-4 w-4" />
+                    <span>افزودن رفرنس</span>
+                  </button>
+                  <span className="vfx-chat-composer-hint"><ShieldCheck className="h-3.5 w-3.5" /> فایل‌ها فقط هنگام استفاده از ابزارهای مرتبط ارسال می‌شوند.</span>
+                </div>
+                <div className="vfx-chat-composer-send-group">
+                  <span className="vfx-chat-enter-hint">Enter برای ارسال · Shift + Enter برای خط جدید</span>
+                  <button type="submit" disabled={!messageDraft.trim() || sending || loadingLocal || !providerReady} className="vfx-chat-send-button" aria-label="ارسال پیام">
+                    {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-5 w-5" />}
+                  </button>
+                </div>
               </div>
             </div>
+            <div className="vfx-chat-composer-disclaimer">VFX ممکن است اشتباه کند؛ قبل از خروجی نهایی جزئیات را بررسی کن.</div>
           </div>
         </form>
       </section>
     </div>
   );
-
 }
 
 function PROVIDER_LABELS_LOCAL(provider: NativeAiProvider): string {
