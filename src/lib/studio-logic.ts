@@ -3,30 +3,39 @@ import type {
   Asset,
   AssetReference,
   CameraMovementId,
+  CinematicLookConfig,
   Project,
   ProjectSettings,
+  ProCameraConfig,
+  ProCameraKeyframe,
   PromptDetailMode,
   ProviderModel,
   Shot,
 } from '../types/studio';
 import { CAMERA_MOVEMENT_CATALOG, SHOT_TYPE_CATALOG } from './presets';
+import { CINEMATIC_LOOK_CATALOG, CINEMATIC_LOOK_CATEGORIES } from './cinematic-look-catalog';
 
 /**
- * Re-indexes @imageN, @audioN, and @videoN tags strictly from real existing project assets
+ * Re-indexes @imageN, @aN, and @videoN tags strictly from real existing project assets
  * so deleting or reordering assets never leaves broken or stale reference numbers.
  */
 export function reassignAssetRefTags(assets: Asset[]): Asset[] {
-  let imageCounter = 1;
+  // Stable category order: every character image comes before every environment image,
+  // regardless of which upload section the user happened to use first.
+  const orderedImages = [
+    ...assets.filter((asset) => asset.category === 'character'),
+    ...assets.filter((asset) => asset.category === 'environment'),
+  ];
+  const imageTags = new Map(orderedImages.map((asset, index) => [asset.id, `@image${index + 1}`]));
   let audioCounter = 1;
   let videoCounter = 1;
 
   return assets.map((asset) => {
     if (asset.category === 'character' || asset.category === 'environment') {
-      const refTag = `@image${imageCounter++}`;
-      return { ...asset, refTag };
+      return { ...asset, refTag: imageTags.get(asset.id) ?? '@image1' };
     }
     if (asset.category === 'audio') {
-      const refTag = `@audio${audioCounter++}`;
+      const refTag = `@a${audioCounter++}`;
       return { ...asset, refTag };
     }
     const refTag = `@video${videoCounter++}`;
@@ -55,38 +64,89 @@ export function buildAssetReferences(assets: Asset[]): AssetReference[] {
 /**
  * Generates the mandatory Reference Mapping block placed at the very top of every Final Prompt.
  */
+export function getDefaultShotReferenceTags(assets: Asset[]): string[] {
+  const character = assets.find((asset) => asset.category === 'character');
+  const environment = assets.find((asset) => asset.category === 'environment');
+  return [character?.refTag, environment?.refTag].filter((tag): tag is string => Boolean(tag));
+}
+
+/** Keeps only real visual asset tags. Legacy shots without a selection get the primary character/environment pair. */
+export function resolveShotReferenceTags(shot: Pick<Shot, 'referenceTags'>, assets: Asset[]): string[] {
+  const validTags = new Set(assets.filter((asset) => asset.category !== 'audio').map((asset) => asset.refTag));
+  if (Array.isArray(shot.referenceTags)) {
+    return [...new Set(shot.referenceTags.filter((tag) => validTags.has(tag)))];
+  }
+  return getDefaultShotReferenceTags(assets);
+}
+
+export function formatShotReferenceAssignments(shots: Shot[], assets: Asset[]): string {
+  if (shots.length === 0) return 'SHOT-LEVEL REFERENCE BINDINGS:\nNo shot breakdown exists yet; apply the reference composition rules above.';
+  const assetsByTag = new Map(assets.map((asset) => [asset.refTag, asset]));
+  const lines = shots.map((shot) => {
+    const tags = resolveShotReferenceTags(shot, assets);
+    const details = tags.map((tag) => {
+      const asset = assetsByTag.get(tag);
+      return asset ? `${tag} [${asset.category.toUpperCase()}: ${asset.roleLabel || asset.name}]` : tag;
+    });
+    return `Shot #${shot.shotNumber}: ${details.length ? details.join(' + ') : 'No visual reference selected'} — ${shot.subjectAndPerformance}`;
+  });
+  return 'SHOT-LEVEL REFERENCE BINDINGS:\n' + lines.join('\n');
+}
+
+/**
+ * Builds an explicit per-file reference index. Character and environment images
+ * share one image counter in upload order; audio and video use separate namespaces.
+ */
 export function formatReferenceMappingText(assets: Asset[]): string {
   if (assets.length === 0) {
-    return 'No project assets attached yet. Upload audio, character, or environment files to bind real @imageN / @audioN references.';
+    return 'No project assets attached yet. Upload character/environment images, an audio track, or an optional video reference.';
   }
-
-  const chars = assets.filter((a) => a.category === 'character');
-  const envs = assets.filter((a) => a.category === 'environment');
-  const audios = assets.filter((a) => a.category === 'audio');
-  const videos = assets.filter((a) => a.category === 'video');
 
   const lines: string[] = [];
-  if (chars.length > 0) {
-    lines.push(
-      `${chars.map((a) => a.refTag).join(', ')} = Character Identity ${chars.length > 1 ? 'References' : 'Reference'} (${chars.map((c) => `${c.refTag}: ${c.roleLabel || c.name}`).join('; ')})`,
-    );
-  }
-  if (envs.length > 0) {
-    lines.push(
-      `${envs.map((a) => a.refTag).join(', ')} = Environment ${envs.length > 1 ? 'References' : 'Reference'} (${envs.map((e) => `${e.refTag}: ${e.roleLabel || e.name}`).join('; ')})`,
-    );
+  const images = assets
+    .filter((asset) => asset.category === 'character' || asset.category === 'environment')
+    .sort((a, b) => Number(a.refTag.replace('@image', '')) - Number(b.refTag.replace('@image', '')));
+  const audios = assets.filter((asset) => asset.category === 'audio');
+  const videos = assets.filter((asset) => asset.category === 'video');
+
+  if (images.length > 0) {
+    lines.push('IMAGE REFERENCE INDEX (one shared sequence in upload order):');
+    for (const asset of images) {
+      const guidance = asset.category === 'character'
+        ? [
+            asset.characterGuidance?.face && `face: ${asset.characterGuidance.face}`,
+            asset.characterGuidance?.hair && `hair: ${asset.characterGuidance.hair}`,
+            asset.characterGuidance?.clothing && `wardrobe: ${asset.characterGuidance.clothing}`,
+            asset.characterGuidance?.accessories && `accessories: ${asset.characterGuidance.accessories}`,
+            asset.characterGuidance?.fixedIdentityTraits && `identity: ${asset.characterGuidance.fixedIdentityTraits}`,
+          ].filter(Boolean).join('; ')
+        : [
+            asset.environmentGuidance?.spaceType,
+            asset.environmentGuidance?.timeOfDay,
+            asset.environmentGuidance?.weather,
+            asset.environmentGuidance?.lighting,
+            asset.environmentGuidance?.keyElements,
+          ].filter(Boolean).join('; ');
+      lines.push(`- ${asset.refTag} [${asset.category.toUpperCase()}] ${asset.name} | Role: ${asset.roleLabel || 'Unspecified'}${asset.description ? ` | Description: ${asset.description}` : ''}${guidance ? ` | Guidance: ${guidance}` : ''}`);
+    }
   }
   if (audios.length > 0) {
-    lines.push(
-      `${audios.map((a) => a.refTag).join(', ')} = Original Music Reference (${audios.map((a) => a.name).join(', ')})`,
-    );
+    lines.push('AUDIO REFERENCES:');
+    for (const asset of audios) lines.push(`- ${asset.refTag} [ORIGINAL MUSIC] ${asset.name}`);
   }
   if (videos.length > 0) {
-    lines.push(
-      `${videos.map((a) => a.refTag).join(', ')} = ${videos.map((v) => `${v.videoUsage || 'Cinematic Style Reference'} (${v.name})`).join('; ')} — visual style only, never replace original music`,
-    );
+    lines.push('VIDEO REFERENCES:');
+    for (const asset of videos) lines.push(`- ${asset.refTag} [VIDEO STYLE ONLY] ${asset.name} | Usage: ${asset.videoUsage || 'Cinematography Style'}`);
   }
 
+  lines.push(
+    'REFERENCE COMPOSITION RULES:',
+    '- Character tags identify the performer/subject. Environment tags identify the actual location or background.',
+    '- When a shot places a referenced character inside a referenced environment, bind BOTH exact image tags together in that shot (for example: @image1 as the character + @image4 as the background).',
+    '- Never use an environment image as the character identity source, and never leave a requested character/location pairing implicit or generic.',
+    '- Use @aN only for the original music track. Use @videoN only for cinematography, motion, mood, or edit-style guidance; video must never replace the music.',
+    '- Do not invent, renumber, or alter any reference tag. Only use tags listed in this index.',
+  );
   return lines.join('\n');
 }
 
@@ -103,6 +163,11 @@ const CONTRADICTORY_MOVEMENT_PAIRS: Array<[CameraMovementId, CameraMovementId, s
   ['pedestal-up', 'pedestal-down', 'Pedestal Up and Pedestal Down oppose vertical camera elevation.'],
   ['zoom-in', 'zoom-out', 'Zoom In and Zoom Out oppose optical focal length direction.'],
   ['handheld', 'gimbal', 'Handheld organic shake conflicts with motorized Gimbal stabilization.'],
+  ['handheld-shake', 'gimbal', 'Handheld shake conflicts with motorized Gimbal stabilization.'],
+  ['handheld', 'gimbal-tracking', 'Handheld shake conflicts with smooth Gimbal Tracking.'],
+  ['handheld-shake', 'gimbal-tracking', 'Handheld shake conflicts with smooth Gimbal Tracking.'],
+  ['handheld', 'handheld-shake', 'Choose either the general Handheld profile or the more specific Handheld Shake profile, not both.'],
+  ['gimbal', 'gimbal-tracking', 'Choose either general Gimbal stabilization or the combined Gimbal Tracking move, not both.'],
 ];
 
 export function detectCameraMovementConflicts(movements: CameraMovementId[]): MovementConflict[] {
@@ -140,10 +205,113 @@ export function getMovementLabel(id: string): string {
 export function getTargetDurationSec(settings: ProjectSettings): number {
   if (settings.durationPreset === 'Custom') {
     const raw = Number(settings.customDurationSec);
-    if (!Number.isFinite(raw) || raw < 2) return 5;
+    if (!Number.isFinite(raw) || raw < 1) return 1;
     return Math.min(180, Math.round(raw * 10) / 10);
   }
   return settings.durationPreset;
+}
+
+
+export function createDefaultProCameraConfig(): ProCameraConfig {
+  return {
+    enabled: false,
+    durationSec: 4,
+    fps: 24,
+    keyframes: [
+      {
+        id: 'pro-camera-start',
+        frame: 0,
+        azimuthDeg: 0,
+        elevationDeg: 8,
+        distanceM: 5.5,
+        focalLengthMm: 50,
+        interpolationToNext: 'ease-in-out',
+      },
+      {
+        id: 'pro-camera-end',
+        frame: 95,
+        azimuthDeg: 28,
+        elevationDeg: 12,
+        distanceM: 4.8,
+        focalLengthMm: 50,
+        interpolationToNext: 'linear',
+      },
+    ],
+  };
+}
+
+export function normalizeProCameraConfig(config?: ProCameraConfig): ProCameraConfig {
+  const fallback = createDefaultProCameraConfig();
+  const durationSec = Math.min(15, Math.max(1, Math.round(Number(config?.durationSec) || 4)));
+  const fps = config?.fps === 30 || config?.fps === 60 ? config.fps : 24;
+  const maxFrame = durationSec * fps - 1;
+  const sourceFrames = Array.isArray(config?.keyframes) && config.keyframes.length > 0
+    ? config.keyframes
+    : fallback.keyframes;
+  const sorted = sourceFrames
+    .map((keyframe, index) => ({
+      id: keyframe.id || ('pro-camera-key-' + index),
+      frame: Math.min(maxFrame, Math.max(0, Math.round(Number(keyframe.frame) || 0))),
+      azimuthDeg: Math.min(180, Math.max(-180, Number(keyframe.azimuthDeg) || 0)),
+      elevationDeg: Math.min(85, Math.max(-85, Number(keyframe.elevationDeg) || 0)),
+      distanceM: Math.min(20, Math.max(0.5, Number(keyframe.distanceM) || 5.5)),
+      focalLengthMm: Math.min(135, Math.max(18, Number(keyframe.focalLengthMm) || 50)),
+      interpolationToNext: keyframe.interpolationToNext === 'linear' || keyframe.interpolationToNext === 'hold'
+        ? keyframe.interpolationToNext
+        : 'ease-in-out' as const,
+    }))
+    .sort((a, b) => a.frame - b.frame);
+
+  const unique: ProCameraKeyframe[] = [];
+  for (const keyframe of sorted) {
+    if (unique.length > 0 && unique[unique.length - 1].frame === keyframe.frame) {
+      unique[unique.length - 1] = keyframe;
+    } else {
+      unique.push(keyframe);
+    }
+  }
+
+  if (unique.length === 0) {
+    return normalizeProCameraConfig(fallback);
+  }
+  if (unique.length === 1) {
+    unique.push({
+      ...unique[0],
+      id: unique[0].id + '-end',
+      frame: maxFrame,
+    });
+  }
+
+  return {
+    enabled: Boolean(config?.enabled),
+    durationSec,
+    fps,
+    keyframes: unique,
+  };
+}
+
+export function formatProCameraTimeline(config?: ProCameraConfig): string {
+  if (!config?.enabled) return '';
+  const normalized = normalizeProCameraConfig(config);
+  const totalFrames = normalized.durationSec * normalized.fps;
+  const keyframeLines = normalized.keyframes.map((keyframe) => {
+    const timeSec = (keyframe.frame / normalized.fps).toFixed(3);
+    const transition = keyframe.interpolationToNext === 'hold'
+      ? 'Hold until the next keyframe'
+      : keyframe.interpolationToNext === 'linear'
+        ? 'Linear interpolation to the next keyframe'
+        : 'Smooth ease-in/ease-out interpolation to the next keyframe';
+    return '• ' + timeSec + 's · frame ' + (keyframe.frame + 1) + '/' + totalFrames
+      + ': azimuth ' + keyframe.azimuthDeg + '°, elevation ' + keyframe.elevationDeg
+      + '°, camera distance ' + keyframe.distanceM + 'm, focal length '
+      + keyframe.focalLengthMm + 'mm. ' + transition + '.';
+  });
+
+  return 'PRO CAMERA ANIMATION TIMELINE:\n'
+    + 'Clip duration: ' + normalized.durationSec + ' seconds at ' + normalized.fps
+    + ' fps (' + totalFrames + ' frames). Frame numbers below are 1-based; frame 1 is the first frame.\n'
+    + 'Honor every camera keyframe at its exact timestamp. Animate camera azimuth, elevation, distance, and focal length between keyframes according to each transition mode; do not treat the keyframes as unrelated static shots.\n'
+    + keyframeLines.join('\n');
 }
 
 export function roundTenths(n: number): number {
@@ -246,6 +414,30 @@ export function buildNegativePrompt(project: Project): string {
   return [...baseItems, ...userExtra].join(', ');
 }
 
+
+/** Deterministic authoritative look block shared by AI and local prompt assembly. */
+export function formatCinematicLookRequirements(config?: CinematicLookConfig): string {
+  const ids = Array.isArray(config?.selectedItemIds) ? [...new Set(config.selectedItemIds)] : [];
+  const selected = CINEMATIC_LOOK_CATALOG.filter((item) => ids.includes(item.id));
+  if (selected.length === 0) return '';
+  const groups = CINEMATIC_LOOK_CATEGORIES.map((category) => {
+    const items = selected.filter((item) => item.category === category.id);
+    if (!items.length) return '';
+    return category.label.toUpperCase() + ':\n' + items.map((item) =>
+      '- ' + item.name + ': ' + item.descriptionEn + ' ' + item.useCaseEn
+    ).join('\n');
+  }).filter(Boolean);
+  const rules = [
+    'Treat selected techniques as the user-approved visual look palette and preserve their names and intent in the final prompt.',
+    'Distribute techniques only to shots where their visual conditions and subject matter make sense; do not force every selection into every frame.',
+    'Selected lenses are alternatives for different shots, never simultaneous lenses on one camera.',
+    'Explicit shot-level camera settings and Pro Camera Timeline keyframes take precedence over general lens preferences.',
+    'Do not silently replace selected techniques with unselected techniques. Avoid muddy combinations and preserve visual continuity.',
+    'Maintain a coherent project-wide look while allowing shot-specific variation.'
+  ];
+  return 'CINEMATIC LOOK REQUIREMENTS:\n' + groups.join('\n\n') + '\n\nAPPLICATION RULES:\n' + rules.map((rule) => '- ' + rule).join('\n');
+}
+
 export function assembleFinalPrompt(
   project: Project,
   detailMode: PromptDetailMode,
@@ -316,7 +508,13 @@ export function assembleFinalPrompt(
   const movementLabels =
     cam.autoDirection || cam.selectedMovements.length === 0
       ? 'Beat-synchronized smooth camera choreography'
-      : cam.selectedMovements.map(getMovementLabel).join(' + ');
+      : cam.selectedMovements
+          .map((id) => {
+            const item = CAMERA_MOVEMENT_CATALOG.find((movement) => movement.id === id);
+            return item ? `${item.label}: ${item.description}` : getMovementLabel(id);
+          })
+          .join(' | ');
+  const proCameraTimeline = formatProCameraTimeline(project.proCamera);
 
   const perf = project.performanceDirection;
   const perfText =
@@ -338,19 +536,36 @@ export function assembleFinalPrompt(
       ? project.shots
           .map(
             (s) =>
-              `[${s.startSec}s-${s.endSec}s | ${getShotTypeLabel(s.shotType)} | ${getMovementLabel(s.movement)}] ${s.subjectAndPerformance} (${s.transition})`,
+              `[${s.startSec}s-${s.endSec}s | ${getShotTypeLabel(s.shotType)} | ${getMovementLabel(s.movement)} | Refs: ${resolveShotReferenceTags(s, project.assets).join(' + ') || 'none'}] ${s.subjectAndPerformance} (${s.transition})`,
           )
           .join('\n')
       : 'Single cohesive continuous cinematic performance sequence.';
+
+  const sceneCameraSetups = project.cameraScene?.shots?.length
+    ? project.cameraScene.shots.map((shot, index) =>
+        `Setup ${index + 1} — ${shot.name}: azimuth ${shot.azimuthDeg}°, elevation ${shot.elevationDeg}°, camera-to-subject distance ${shot.distanceM} m, ${shot.focalLengthMm} mm full-frame lens.`,
+      ).join('\n')
+    : 'No saved 3D camera setups; use the selected camera direction controls.';
+  const sceneReferenceNote = project.cameraScene?.previewImageDataUrl
+    ? 'A multi-view 3D camera-scene contact sheet is attached to AI generation. Use it for subject blocking, perspective, camera angle, and framing only; do not copy the neutral placeholder mannequin design.'
+    : 'No 3D camera-scene image has been captured yet.';
 
   const sections: string[] = [
     `REFERENCE MAPPING:\n${refMapping}`,
     `PROJECT BRIEF:\nTitle: ${project.name} · Style: ${style} · Genre: ${project.musicGenreStyle || 'Music Video'} · Duration: ${targetSec}s · Aspect Ratio: ${aspect} · Lighting: ${lighting}`,
     `CHARACTER IDENTITY:\n${charBlock}`,
     `ENVIRONMENT & CONTINUITY:\n${envBlock}`,
-    `CAMERA & LENS DIRECTION:\nShot Types: ${shotLabels} · Camera Movement: ${movementLabels} · Framing: ${cam.framing} (${cam.headroom} headroom) · Depth of Field: ${cam.depthOfField} · Lens Feel: ${cam.lensFeel}`,
+    `CAMERA & LENS DIRECTION:\nShot Types: ${shotLabels} · Camera Movement: ${movementLabels} · Framing: ${cam.framing} (${cam.headroom} headroom) · Depth of Field: ${cam.depthOfField} · Lens Feel: ${cam.lensFeel}${proCameraTimeline ? '\n\n' + proCameraTimeline : ''}`,
+    formatCinematicLookRequirements(project.cinematicLook),
+    `3D CAMERA SCENE & LENS SETUPS:\n${sceneCameraSetups}\n${sceneReferenceNote}`,
     `PERFORMANCE & LIP SYNC:\n${perfText}\n${lipSync}`,
   ];
+
+  if (project.shots.length > 0) {
+    sections.push(formatShotReferenceAssignments(project.shots, project.assets));
+  } else {
+    sections.push('SHOT-LEVEL REFERENCE BINDINGS:\nFor every shot, pair the exact character image tag with the selected environment/background image tag when both are used.');
+  }
 
   if (videos.length > 0) {
     sections.push(
@@ -375,7 +590,7 @@ export function assembleFinalPrompt(
 
   let assembled = sections.join('\n\n');
   if (detailMode === 'short' && assembled.length > 900) {
-    assembled = sections.slice(0, 5).join('\n\n');
+    assembled = sections.filter((section, index) => index < 5 || section.startsWith('CINEMATIC LOOK REQUIREMENTS:') || section.startsWith('SHOT-LEVEL REFERENCE BINDINGS:')).join('\n\n');
   }
   return assembled;
 }
@@ -388,6 +603,7 @@ export function exportShotsToCsv(shots: Shot[]): string {
     'Duration (s)',
     'Shot Type',
     'Camera Movement',
+    'Reference Tags',
     'Subject & Performance',
     'Scene / Lighting / Framing',
     'Musical Motivation',
@@ -410,6 +626,7 @@ export function exportShotsToCsv(shots: Shot[]): string {
       s.durationSec,
       getShotTypeLabel(s.shotType),
       getMovementLabel(s.movement),
+      (s.referenceTags ?? []).join(' + '),
       s.subjectAndPerformance,
       s.sceneLightingFraming,
       s.musicalMotivation,

@@ -24,16 +24,24 @@ import {
   assembleFinalPrompt,
   buildNegativePrompt,
   formatReferenceMappingText,
+  formatCinematicLookRequirements,
   getTargetDurationSec,
   normalizeShotsTimeline,
+  resolveShotReferenceTags,
+  formatShotReferenceAssignments,
 } from '../../lib/studio-logic';
 import { generatePromptsWithServer } from '../../services/studioApi';
 import { ShotPlannerPanel } from '../shot-planner/ShotPlannerPanel';
 
+import { useUiLanguage, translateUiText } from '../../lib/i18n';
+
 interface PromptOutputStepProps {
   project: Project;
   models: ProviderModel[];
-  geminiConfigured: boolean;
+  providerKey: 'gemini' | 'openai' | 'anthropic';
+  providerName: string;
+  modelName: string;
+  providerConfigured: boolean;
   onUpdateProject: (patch: Partial<Project>) => void;
 }
 
@@ -42,9 +50,14 @@ type OutputTab = 'final' | 'shots' | 'negative' | 'variations';
 export function PromptOutputStep({
   project,
   models,
-  geminiConfigured,
+  providerKey,
+  providerName,
+  modelName,
+  providerConfigured,
   onUpdateProject,
 }: PromptOutputStepProps) {
+  const uiLanguage = useUiLanguage();
+  const tx = (value: string) => translateUiText(uiLanguage, value);
   const [activeTab, setActiveTab] = useState<OutputTab>('final');
   const [generating, setGenerating] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -104,10 +117,24 @@ export function PromptOutputStep({
             targetDurationSec,
           );
 
-    const updatedProject: Project = { ...project, shots: defaultShots };
+    const boundShots = defaultShots.map((shot) => ({
+      ...shot,
+      referenceTags: resolveShotReferenceTags(shot, project.assets),
+    }));
+    const updatedProject: Project = { ...project, shots: boundShots };
     const assembled = assembleFinalPrompt(updatedProject, mode, targetModel);
     const neg = buildNegativePrompt(updatedProject);
     const refText = formatReferenceMappingText(project.assets);
+    const cinematicLookBlock = formatCinematicLookRequirements(project.cinematicLook);
+    const shotReferenceBlock = formatShotReferenceAssignments(boundShots, project.assets);
+    const withCinematicLook = (text: string) => {
+      const withReferences = text.includes('SHOT-LEVEL REFERENCE BINDINGS:')
+        ? text
+        : text.trim() + '\n\n' + shotReferenceBlock;
+      return cinematicLookBlock && !withReferences.includes(cinematicLookBlock)
+        ? withReferences + '\n\n' + cinematicLookBlock
+        : withReferences;
+    };
 
     const deterministicVariations: PromptVariation[] = [
       {
@@ -115,7 +142,7 @@ export function PromptOutputStep({
         styleName: 'Dynamic',
         title: 'Dynamic Beat-Synced Cut',
         rationale: 'Pushes rhythmic camera motion and tighter vocal reframing on musical transitions.',
-        promptText: `${refText}\n\n[DYNAMIC APPROACH] ${assembled.replace(refText, '').trim()} Emphasize kinetic beat-locked transitions and energetic performance phrasing.`,
+        promptText: withCinematicLook(`${refText}\n\n[DYNAMIC APPROACH] ${assembled.replace(refText, '').trim()} Emphasize kinetic beat-locked transitions and energetic performance phrasing.`),
         negativePrompt: neg,
       },
       {
@@ -123,7 +150,7 @@ export function PromptOutputStep({
         styleName: 'Minimal',
         title: 'Minimal Restrained Frame',
         rationale: 'Minimizes camera movement so lighting contrast and vocal intimacy carry the sequence.',
-        promptText: `${refText}\n\n[MINIMAL APPROACH] Hold deliberate, unhurried framing with subtle push-in only, preserving calm silhouette and lighting continuity.`,
+        promptText: withCinematicLook(`${refText}\n\n[MINIMAL APPROACH] Hold deliberate, unhurried framing with subtle push-in only, preserving calm silhouette and lighting continuity.`),
         negativePrompt: neg,
       },
       {
@@ -131,7 +158,7 @@ export function PromptOutputStep({
         styleName: 'Emotional',
         title: 'Emotional Close-Up Focus',
         rationale: 'Centers on eye contact, breath cadence, and shallow portrait depth of field.',
-        promptText: `${refText}\n\n[EMOTIONAL APPROACH] Prioritize shallow portrait depth of field, intimate eye-line, and expressive facial nuance anchored to the original vocal.`,
+        promptText: withCinematicLook(`${refText}\n\n[EMOTIONAL APPROACH] Prioritize shallow portrait depth of field, intimate eye-line, and expressive facial nuance anchored to the original vocal.`),
         negativePrompt: neg,
       },
       {
@@ -139,41 +166,45 @@ export function PromptOutputStep({
         styleName: 'Performance-Focused',
         title: 'Stage & Lip-Sync Performance',
         rationale: 'Maximizes full vocal clarity, unobstructed mouth framing, and expressive hand choreography.',
-        promptText: `${refText}\n\n[PERFORMANCE APPROACH] Keep lead performer front-and-center with rhythmic hand gestures and strict mouth visibility for vocal synchronization.`,
+        promptText: withCinematicLook(`${refText}\n\n[PERFORMANCE APPROACH] Keep lead performer front-and-center with rhythmic hand gestures and strict mouth visibility for vocal synchronization.`),
         negativePrompt: neg,
       },
     ];
 
     onUpdateProject({
-      shots: defaultShots,
+      shots: boundShots,
       status: 'Ready',
       activePromptDraft: {
         detailMode: mode,
         referenceMappingText: refText,
-        finalPrompt: assembled,
+        finalPrompt: withCinematicLook(assembled),
         negativePrompt: neg,
         variations: deterministicVariations,
       },
     });
   };
 
-  const handleGenerateWithGemini = async () => {
+  const handleGenerateWithProvider = async () => {
     setErrorMsg(null);
     const controller = new AbortController();
     abortRef.current = controller;
     setGenerating(true);
 
     try {
-      const res = await generatePromptsWithServer(project, draft.detailMode, 'gemini-4-hydrogen', controller.signal);
+      const res = await generatePromptsWithServer(project, draft.detailMode, providerKey, modelName, controller.signal);
+      const cinematicLookBlock = formatCinematicLookRequirements(project.cinematicLook);
+      const withCinematicLook = (text: string) => cinematicLookBlock && !text.includes(cinematicLookBlock)
+        ? text + '\n\n' + cinematicLookBlock
+        : text;
       onUpdateProject({
         shots: res.shots,
         status: 'Ready',
         activePromptDraft: {
           detailMode: draft.detailMode,
           referenceMappingText: formatReferenceMappingText(project.assets),
-          finalPrompt: res.finalPrompt,
+          finalPrompt: withCinematicLook(res.finalPrompt),
           negativePrompt: res.negativePrompt,
-          variations: res.variations,
+          variations: res.variations.map((variation) => ({ ...variation, promptText: withCinematicLook(variation.promptText) })),
         },
       });
     } catch (err) {
@@ -213,6 +244,7 @@ export function PromptOutputStep({
       projectName: project.name,
       exportedAt: new Date().toISOString(),
       referenceMapping: formatReferenceMappingText(project.assets),
+      proCamera: project.proCamera ?? null,
       finalPrompt: draft.finalPrompt,
       negativePrompt: draft.negativePrompt,
       shots: project.shots,
@@ -244,10 +276,10 @@ export function PromptOutputStep({
       <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100">
-            Shot Planner & Prompt Output Studio
+            {tx("Shot Planner & Prompt Output Studio")}
           </h2>
           <p className="text-xs text-slate-500 dark:text-zinc-400">
-            Generate AI-choreographed shots and prompts via Gemini, or assemble deterministically from your current settings.
+            {tx("Generate AI-choreographed shots and prompts via Gemini, or assemble deterministically from your current settings.")}
           </p>
         </div>
 
@@ -264,12 +296,12 @@ export function PromptOutputStep({
           ) : (
             <button
               type="button"
-              disabled={!geminiConfigured}
-              onClick={handleGenerateWithGemini}
+              disabled={!providerConfigured}
+              onClick={handleGenerateWithProvider}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-medium transition-colors whitespace-nowrap shrink-0"
             >
               <Sparkles className="h-4 w-4" />
-              Generate with Gemini AI
+              {tx("Generate with")} {providerName}
             </button>
           )}
 
@@ -279,7 +311,7 @@ export function PromptOutputStep({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 text-xs font-medium text-slate-800 dark:text-zinc-100 whitespace-nowrap shrink-0"
           >
             <Wand2 className="h-4 w-4 text-violet-500" />
-            Assemble Local Prompt
+            {tx("Assemble Local Prompt")}
           </button>
 
           <button
@@ -298,7 +330,7 @@ export function PromptOutputStep({
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-white/5 whitespace-nowrap shrink-0"
           >
             <History className="h-4 w-4" />
-            History
+            {tx("History")}
           </button>
 
           <button
@@ -308,7 +340,7 @@ export function PromptOutputStep({
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-white/5 disabled:opacity-50 whitespace-nowrap shrink-0"
           >
             <Download className="h-4 w-4" />
-            Export Bundle
+            {tx("Export Bundle")}
           </button>
         </div>
       </div>
@@ -316,7 +348,7 @@ export function PromptOutputStep({
       {generating && (
         <div className="rounded-xl border border-violet-500/30 bg-violet-500/10 p-4 flex items-center gap-3 text-xs text-violet-700 dark:text-violet-200">
           <Loader2 className="h-4 w-4 animate-spin shrink-0" />
-          <span>Synthesizing contiguous Shot Breakdown, Final Prompt, Negative Prompt, and 4 Creative Variations...</span>
+          <span>{tx("Synthesizing contiguous Shot Breakdown, Final Prompt, Negative Prompt, and 4 Creative Variations...")}</span>
         </div>
       )}
 
@@ -325,7 +357,7 @@ export function PromptOutputStep({
           <span>{errorMsg}</span>
           <button
             type="button"
-            onClick={handleGenerateWithGemini}
+            onClick={handleGenerateWithProvider}
             className="inline-flex items-center gap-1 px-3 py-1 rounded-md bg-red-600 text-white font-medium whitespace-nowrap shrink-0"
           >
             <RefreshCw className="h-3.5 w-3.5" />
@@ -347,13 +379,13 @@ export function PromptOutputStep({
                 onClick={() => setCompareVersion(null)}
                 className="text-xs text-violet-500 hover:underline"
               >
-                Close Comparison
+                {tx("Close Comparison")}
               </button>
             )}
           </div>
           {project.promptVersions.length === 0 ? (
             <p className="text-xs text-slate-500 dark:text-zinc-400">
-              No saved snapshots yet. Click <strong>Save Version</strong> to snapshot the current prompt and shot plan.
+              No saved snapshots yet. Click <strong>{tx("Save Version")}</strong> {tx("to snapshot the current prompt and shot plan.")}
             </p>
           ) : (
             <div className="space-y-2">
@@ -375,7 +407,7 @@ export function PromptOutputStep({
                       onClick={() => setCompareVersion(ver)}
                       className="px-2.5 py-1 rounded border border-slate-200 dark:border-white/10 hover:bg-white dark:hover:bg-white/5"
                     >
-                      Compare
+                      {tx("Compare")}
                     </button>
                     <button
                       type="button"
@@ -393,7 +425,7 @@ export function PromptOutputStep({
                       }
                       className="px-2.5 py-1 rounded bg-violet-600 text-white"
                     >
-                      Restore
+                      {tx("Restore")}
                     </button>
                   </div>
                 </div>
@@ -412,7 +444,7 @@ export function PromptOutputStep({
                 </pre>
               </div>
               <div>
-                <div className="text-[11px] font-semibold text-violet-500 mb-1">Current Active Draft</div>
+                <div className="text-[11px] font-semibold text-violet-500 mb-1">{tx("Current Active Draft")}</div>
                 <pre className="max-h-56 overflow-auto rounded-lg border border-violet-500/30 bg-slate-50 dark:bg-black/40 p-3 text-xs whitespace-pre-wrap font-mono-tabular text-slate-700 dark:text-zinc-300">
                   {draft.finalPrompt}
                 </pre>
@@ -426,7 +458,7 @@ export function PromptOutputStep({
       <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] overflow-hidden">
         <div
           role="tablist"
-          aria-label="Prompt Output Tabs"
+          aria-label={tx("Prompt Output Tabs")}
           className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-white/10 px-4 py-2.5 bg-slate-50 dark:bg-black/30"
         >
           <div className="flex flex-wrap items-center gap-1">
@@ -457,7 +489,7 @@ export function PromptOutputStep({
 
           {activeTab === 'final' && (
             <div className="flex items-center gap-2">
-              <span className="text-[11px] text-slate-500 dark:text-zinc-400">Verbosity:</span>
+              <span className="text-[11px] text-slate-500 dark:text-zinc-400">{tx("Verbosity:")}</span>
               <div className="flex items-center gap-1 p-0.5 rounded-md bg-slate-200/70 dark:bg-black/50">
                 {(['short', 'standard', 'detailed'] as PromptDetailMode[]).map((m) => (
                   <button
@@ -506,21 +538,21 @@ export function PromptOutputStep({
                 <div role="alert" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 flex items-center gap-2 text-xs text-amber-800 dark:text-amber-200">
                   <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
                   <span>
-                    Prompt exceeds {charLimit} character budget for the selected target model. Switch Verbosity to <strong>Short</strong> or trim text below.
+                    Prompt exceeds {charLimit} character budget for the selected target model. Switch Verbosity to <strong>{tx("Short")}</strong> {tx("or trim text below.")}
                   </span>
                 </div>
               )}
 
               <textarea
                 rows={14}
-                aria-label="Final Prompt Editor"
+                aria-label={tx("Final Prompt Editor")}
                 value={draft.finalPrompt}
                 onChange={(e) =>
                   onUpdateProject({
                     activePromptDraft: { ...draft, finalPrompt: e.target.value },
                   })
                 }
-                placeholder="Click 'Assemble Local Prompt' or 'Generate with Gemini AI' to build your Reference-Mapped prompt."
+                placeholder={tx("Click 'Assemble Local Prompt' or 'Generate with AI Provider' to build your Reference-Mapped prompt.")}
                 className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/40 p-4 text-xs leading-relaxed font-mono-tabular text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-violet-500"
               />
             </div>
@@ -529,6 +561,7 @@ export function PromptOutputStep({
           {activeTab === 'shots' && (
             <ShotPlannerPanel
               shots={project.shots}
+              assets={project.assets}
               targetDurationSec={targetDurationSec}
               onChangeShots={(nextShots) => onUpdateProject({ shots: nextShots })}
             />
@@ -554,7 +587,7 @@ export function PromptOutputStep({
               </div>
               <textarea
                 rows={6}
-                aria-label="Negative Prompt Editor"
+                aria-label={tx("Negative Prompt Editor")}
                 value={draft.negativePrompt}
                 onChange={(e) =>
                   onUpdateProject({
@@ -570,7 +603,7 @@ export function PromptOutputStep({
             <div className="space-y-4">
               {draft.variations.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/15 p-8 text-center text-xs text-slate-500 dark:text-zinc-400">
-                  No variations generated yet. Click <strong>Assemble Local Prompt</strong> or <strong>Generate with Gemini AI</strong> to create Dynamic, Minimal, Emotional, and Performance-Focused approaches.
+                  No variations generated yet. Click <strong>{tx("Assemble Local Prompt")}</strong> or <strong>{tx("Generate with AI Provider")}</strong> {tx("to create Dynamic, Minimal, Emotional, and Performance-Focused approaches.")}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -607,7 +640,7 @@ export function PromptOutputStep({
                           onClick={() => applyVariation(v)}
                           className="px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-medium whitespace-nowrap shrink-0"
                         >
-                          Use as Active Prompt
+                          {tx("Use as Active Prompt")}
                         </button>
                       </div>
                     </div>

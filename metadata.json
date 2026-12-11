@@ -1,6 +1,6 @@
 {
-  "name": "FARAZ_VFX AI – Cinematic Music Video Prompt Studio",
-  "description": "Cinematic music video directing assistant, shot planner, reference mapper, and prompt studio powered by Gemini.",
+  "name": "VFX",
+  "description": "VFX is a cinematic studio for camera direction, shot planning, visual references, and AI prompt creation.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

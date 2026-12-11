@@ -15,12 +15,14 @@ import type { Asset, AssetCategory, Project, VideoReferenceUsage } from '../../t
 import { formatReferenceMappingText, reassignAssetRefTags } from '../../lib/studio-logic';
 import { deleteMediaBlob, getMediaBlob, saveMediaBlob } from '../../lib/indexeddb';
 
+import { useUiLanguage, translateUiText } from '../../lib/i18n';
+
 interface AssetUploaderStepProps {
   project: Project;
   onUpdateAssets: (assets: Asset[]) => void;
 }
 
-const MAX_AUDIO_MB = 25;
+const MAX_AUDIO_MB = 15;
 const MAX_IMAGE_MB = 10;
 const MAX_VIDEO_MB = 40;
 
@@ -77,54 +79,96 @@ async function extractVideoKeyframes(file: File): Promise<{ durationSec?: number
   return new Promise((resolve) => {
     const video = document.createElement('video');
     const url = URL.createObjectURL(file);
-    video.preload = 'metadata';
+    let finished = false;
+    let metadataTimer: number | undefined;
+
+    const cleanup = () => {
+      if (metadataTimer !== undefined) window.clearTimeout(metadataTimer);
+      video.onloadedmetadata = null;
+      video.onerror = null;
+      video.removeAttribute('src');
+      video.load();
+      URL.revokeObjectURL(url);
+    };
+
+    const finish = (result: { durationSec?: number; frames: string[] }) => {
+      if (finished) return;
+      finished = true;
+      cleanup();
+      resolve(result);
+    };
+
+    video.preload = 'auto';
     video.muted = true;
     video.playsInline = true;
     video.src = url;
-
-    const cleanup = () => URL.revokeObjectURL(url);
+    metadataTimer = window.setTimeout(() => finish({ frames: [] }), 10_000);
 
     video.onloadedmetadata = async () => {
-      const duration = Number.isFinite(video.duration) ? Math.round(video.duration * 10) / 10 : undefined;
+      const duration = Number.isFinite(video.duration) && video.duration > 0
+        ? Math.round(video.duration * 10) / 10
+        : undefined;
       const frames: string[] = [];
-      const samplePoints = duration && duration > 1 ? [0.1, duration * 0.5, Math.max(0.2, duration - 0.5)] : [0];
+      const samplePoints = duration && duration > 1
+        ? [0.1, duration * 0.5, Math.max(0.2, duration - 0.5)]
+        : duration
+          ? [Math.max(0, Math.min(duration / 2, duration - 0.05))]
+          : [0];
 
       const canvas = document.createElement('canvas');
-      canvas.width = 320;
-      canvas.height = 180;
-      const ctx = canvas.getContext('2d');
+      const sourceWidth = video.videoWidth || 16;
+      const sourceHeight = video.videoHeight || 9;
+      const scale = Math.min(320 / sourceWidth, 180 / sourceHeight);
+      canvas.width = Math.max(1, Math.round(sourceWidth * scale));
+      canvas.height = Math.max(1, Math.round(sourceHeight * scale));
+      const context = canvas.getContext('2d');
 
-      for (const t of samplePoints) {
+      for (const sampleTime of [...new Set(samplePoints)]) {
+        if (finished) break;
         await new Promise<void>((seekDone) => {
-          const onSeeked = () => {
+          let settled = false;
+          let seekTimer: number;
+          const settle = () => {
+            if (settled) return;
+            settled = true;
+            window.clearTimeout(seekTimer);
             video.removeEventListener('seeked', onSeeked);
-            if (ctx) {
-              ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-              frames.push(canvas.toDataURL('image/jpeg', 0.8));
+            if (context && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+              try {
+                context.drawImage(video, 0, 0, canvas.width, canvas.height);
+                frames.push(canvas.toDataURL('image/jpeg', 0.8));
+              } catch {
+                // The upload UI reports when no usable keyframe could be extracted.
+              }
             }
             seekDone();
           };
-          video.addEventListener('seeked', onSeeked);
+          const onSeeked = () => settle();
+          seekTimer = window.setTimeout(settle, 3500);
+          video.addEventListener('seeked', onSeeked, { once: true });
           try {
-            video.currentTime = t;
+            const safeTime = Math.max(0, duration ? Math.min(sampleTime, duration - 0.04) : sampleTime);
+            if (Math.abs(video.currentTime - safeTime) < 0.015 && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+              settle();
+            } else {
+              video.currentTime = safeTime;
+            }
           } catch {
-            video.removeEventListener('seeked', onSeeked);
-            seekDone();
+            settle();
           }
         });
       }
-      cleanup();
-      resolve({ durationSec: duration, frames });
+
+      finish({ durationSec: duration, frames });
     };
 
-    video.onerror = () => {
-      cleanup();
-      resolve({ frames: [] });
-    };
+    video.onerror = () => finish({ frames: [] });
   });
 }
 
 function AudioPlayerRow({ asset, onReplace, onRemove }: { asset: Asset; onReplace: () => void; onRemove: () => void }) {
+  const uiLanguage = useUiLanguage();
+  const tx = (value: string) => translateUiText(uiLanguage, value);
   const [playing, setPlaying] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -171,13 +215,13 @@ function AudioPlayerRow({ asset, onReplace, onRemove }: { asset: Asset; onReplac
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-zinc-400 font-mono-tabular">
             <span>{formatBytes(asset.sizeBytes)}</span>
             <span aria-hidden="true">·</span>
-            <span>{formatDuration(asset.durationSec)}</span>
+            <span>{tx(formatDuration(asset.durationSec))}</span>
             <span aria-hidden="true">·</span>
-            <span>Original Music Reference</span>
+            <span>{tx("Original Music Reference")}</span>
             {asset.isDemo && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="text-amber-500">Demo Synthetic Waveform</span>
+                <span className="text-amber-500">{tx("Demo Synthetic Waveform")}</span>
               </>
             )}
           </div>
@@ -224,7 +268,7 @@ function AudioPlayerRow({ asset, onReplace, onRemove }: { asset: Asset; onReplac
       </div>
 
       {/* Waveform Visualizer */}
-      <div className="flex items-end gap-1 h-12 px-2 py-2 rounded-md bg-slate-100 dark:bg-black/40 border border-slate-200/70 dark:border-white/5" aria-label="Audio waveform visualizer">
+      <div className="flex items-end gap-1 h-12 px-2 py-2 rounded-md bg-slate-100 dark:bg-black/40 border border-slate-200/70 dark:border-white/5" aria-label={tx("Audio waveform visualizer")}>
         {peaks.map((p, idx) => (
           <div
             key={idx}
@@ -238,6 +282,8 @@ function AudioPlayerRow({ asset, onReplace, onRemove }: { asset: Asset; onReplac
 }
 
 export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStepProps) {
+  const uiLanguage = useUiLanguage();
+  const tx = (value: string) => translateUiText(uiLanguage, value);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [busyMessage, setBusyMessage] = useState<string | null>(null);
 
@@ -277,7 +323,7 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
         id: `asset-${Date.now().toString(36)}`,
         projectId: project.id,
         category: 'audio',
-        refTag: '@audio1',
+        refTag: '@a1',
         name: file.name,
         mimeType: ext === 'wav' ? 'audio/wav' : 'audio/mpeg',
         sizeBytes: file.size,
@@ -395,7 +441,9 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
         extractedFrames: frames,
         roleLabel: 'Visual Cinematography Reference',
         videoUsage: 'Cinematography Style',
-        processingStatus: 'ready',
+        processingStatus: frames.length > 0 ? 'ready' : 'error',
+        errorMessage: frames.length > 0 ? undefined : 'No usable keyframes could be extracted from this video. Try a shorter MP4 or WebM clip.',
+
       };
       onUpdateAssets(reassignAssetRefTags([...project.assets, newAsset]));
     } catch (err) {
@@ -466,7 +514,7 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
 
       {busyMessage && (
         <div className="rounded-lg border border-violet-500/30 bg-violet-500/10 p-3 text-xs text-violet-700 dark:text-violet-300">
-          {busyMessage}
+          {busyMessage ? tx(busyMessage) : busyMessage}
         </div>
       )}
 
@@ -482,14 +530,14 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
         {renderSectionHeader(
           <Music className="h-4 w-4" />,
           '1. Music / Original Audio Track',
-          'MP3 or WAV up to 25 MB. Preserved untouched as @audio1 Original Music Reference.',
+          'MP3 or WAV up to 15 MB. Preserved untouched as @a1 Original Music Reference.',
           audioAssets.length > 0 ? 'Replace Audio' : 'Upload MP3 / WAV',
           () => audioInputRef.current?.click(),
         )}
 
         {audioAssets.length === 0 ? (
           <div className="rounded-lg border border-dashed border-slate-300 dark:border-white/15 p-6 text-center text-xs text-slate-500 dark:text-zinc-400">
-            No audio track uploaded yet. Upload your song master so shot timing and vocal lip-sync references stay anchored.
+            {tx("No audio track uploaded yet. Upload your song master so shot timing and vocal lip-sync references stay anchored.")}
           </div>
         ) : (
           audioAssets.map((a) => (
@@ -515,15 +563,15 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
         />
         {renderSectionHeader(
           <ImageIcon className="h-4 w-4" />,
-          '2. Character Identity References',
-          'Upload multiple angles of the artist. Never guess facial features or tattoos absent from the photos.',
-          'Add Character Photos',
+          tx('2. Character Identity References'),
+          tx('Upload multiple angles of the artist. Never guess facial features or tattoos absent from the photos.'),
+          tx('Add Character Photos'),
           () => charInputRef.current?.click(),
         )}
 
         {charAssets.length === 0 ? (
           <div className="rounded-lg border border-dashed border-slate-300 dark:border-white/15 p-6 text-center text-xs text-slate-500 dark:text-zinc-400">
-            No character images added yet. Upload front, profile, or wardrobe reference shots.
+            {tx("No character images added yet. Upload front, profile, or wardrobe reference shots.")}
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -532,31 +580,28 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
                 key={asset.id}
                 className="rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161923] p-4 flex flex-col sm:flex-row gap-4"
               >
-                <div className="w-full sm:w-28 h-36 shrink-0 rounded-md overflow-hidden border border-slate-200 dark:border-white/10 bg-slate-950">
-                  {asset.previewDataUrl ? (
-                    <img
-                      src={asset.previewDataUrl}
-                      alt={asset.roleLabel || asset.name}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500">No preview</div>
-                  )}
+                <div className="w-full sm:w-28 shrink-0 space-y-2">
+                  <div className="h-36 rounded-md overflow-hidden border border-slate-200 dark:border-white/10 bg-slate-950">
+                    {asset.previewDataUrl ? (
+                      <img
+                        src={asset.previewDataUrl}
+                        alt={asset.roleLabel || asset.name}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500">{tx("No preview")}</div>
+                    )}
+                  </div>
+                  <div className="text-center">
+                    <span className="inline-flex rounded-md border border-violet-500/30 bg-violet-500/10 px-2.5 py-1 text-[11px] font-mono-tabular font-semibold text-violet-700 dark:text-violet-300">{asset.refTag}</span>
+                  </div>
                 </div>
 
                 <div className="flex-1 min-w-0 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <input
-                        type="text"
-                        aria-label={`Reference tag for ${asset.name}`}
-                        value={asset.refTag}
-                        onChange={(e) =>
-                          updateAssetField(asset.id, (cur) => ({ ...cur, refTag: e.target.value.trim() || cur.refTag }))
-                        }
-                        className="w-20 rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-2 py-1 text-xs font-mono-tabular font-semibold text-violet-600 dark:text-violet-400"
-                      />
+
                       <span className="text-xs text-slate-500 dark:text-zinc-400 truncate">
                         {asset.name} · {formatBytes(asset.sizeBytes)}
                       </span>
@@ -573,17 +618,17 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <label className="block">
-                      <span className="text-[11px] text-slate-500 dark:text-zinc-400">Role / Shot Angle</span>
+                      <span className="text-[11px] text-slate-500 dark:text-zinc-400">{tx("Role / Shot Angle")}</span>
                       <input
                         type="text"
                         value={asset.roleLabel}
                         onChange={(e) => updateAssetField(asset.id, (cur) => ({ ...cur, roleLabel: e.target.value }))}
-                        placeholder="e.g., Lead Singer Front CU"
+                        placeholder={tx("e.g., Lead Singer Front CU")}
                         className="mt-0.5 w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-2.5 py-1.5 text-xs text-slate-900 dark:text-zinc-100"
                       />
                     </label>
                     <label className="block">
-                      <span className="text-[11px] text-slate-500 dark:text-zinc-400">Clothing / Hair Note</span>
+                      <span className="text-[11px] text-slate-500 dark:text-zinc-400">{tx("Clothing / Hair Note")}</span>
                       <input
                         type="text"
                         value={asset.characterGuidance?.clothing ?? ''}
@@ -600,14 +645,14 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
                             },
                           }))
                         }
-                        placeholder="Visible wardrobe only"
+                        placeholder={tx("Visible wardrobe only")}
                         className="mt-0.5 w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-2.5 py-1.5 text-xs text-slate-900 dark:text-zinc-100"
                       />
                     </label>
                   </div>
 
                   <label className="block">
-                    <span className="text-[11px] text-slate-500 dark:text-zinc-400">Fixed Identity Traits / Visible Marks</span>
+                    <span className="text-[11px] text-slate-500 dark:text-zinc-400">{tx("Fixed Identity Traits / Visible Marks")}</span>
                     <input
                       type="text"
                       value={asset.characterGuidance?.fixedIdentityTraits ?? ''}
@@ -624,7 +669,7 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
                           },
                         }))
                       }
-                      placeholder="Only traits directly visible in photo"
+                      placeholder={tx("Only traits directly visible in photo")}
                       className="mt-0.5 w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-2.5 py-1.5 text-xs text-slate-900 dark:text-zinc-100"
                     />
                   </label>
@@ -647,15 +692,15 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
         />
         {renderSectionHeader(
           <MapPin className="h-4 w-4" />,
-          '3. Location / Environment References',
-          'Define set space, time of day, weather, color palette, and key practical lighting.',
-          'Add Location Photos',
+          tx('3. Location / Environment References'),
+          tx('Define set space, time of day, weather, color palette, and key practical lighting.'),
+          tx('Add Location Photos'),
           () => envInputRef.current?.click(),
         )}
 
         {envAssets.length === 0 ? (
           <div className="rounded-lg border border-dashed border-slate-300 dark:border-white/15 p-6 text-center text-xs text-slate-500 dark:text-zinc-400">
-            No environment references added yet. Upload stage, street, studio, or landscape photos.
+            {tx("No environment references added yet. Upload stage, street, studio, or landscape photos.")}
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -664,31 +709,28 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
                 key={asset.id}
                 className="rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161923] p-4 flex flex-col sm:flex-row gap-4"
               >
-                <div className="w-full sm:w-32 h-28 shrink-0 rounded-md overflow-hidden border border-slate-200 dark:border-white/10 bg-slate-950">
-                  {asset.previewDataUrl ? (
-                    <img
-                      src={asset.previewDataUrl}
-                      alt={asset.roleLabel || asset.name}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500">No preview</div>
-                  )}
+                <div className="w-full sm:w-32 shrink-0 space-y-2">
+                  <div className="h-28 rounded-md overflow-hidden border border-slate-200 dark:border-white/10 bg-slate-950">
+                    {asset.previewDataUrl ? (
+                      <img
+                        src={asset.previewDataUrl}
+                        alt={asset.roleLabel || asset.name}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500">{tx("No preview")}</div>
+                    )}
+                  </div>
+                  <div className="text-center">
+                    <span className="inline-flex rounded-md border border-violet-500/30 bg-violet-500/10 px-2.5 py-1 text-[11px] font-mono-tabular font-semibold text-violet-700 dark:text-violet-300">{asset.refTag}</span>
+                  </div>
                 </div>
 
                 <div className="flex-1 min-w-0 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <input
-                        type="text"
-                        aria-label={`Reference tag for ${asset.name}`}
-                        value={asset.refTag}
-                        onChange={(e) =>
-                          updateAssetField(asset.id, (cur) => ({ ...cur, refTag: e.target.value.trim() || cur.refTag }))
-                        }
-                        className="w-20 rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-2 py-1 text-xs font-mono-tabular font-semibold text-violet-600 dark:text-violet-400"
-                      />
+
                       <span className="text-xs text-slate-500 dark:text-zinc-400 truncate">
                         {asset.name} · {formatBytes(asset.sizeBytes)}
                       </span>
@@ -705,7 +747,7 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <label className="block">
-                      <span className="text-[11px] text-slate-500 dark:text-zinc-400">Location Role</span>
+                      <span className="text-[11px] text-slate-500 dark:text-zinc-400">{tx("Location Role")}</span>
                       <input
                         type="text"
                         value={asset.roleLabel}
@@ -714,7 +756,7 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
                       />
                     </label>
                     <label className="block">
-                      <span className="text-[11px] text-slate-500 dark:text-zinc-400">Time / Weather / Lighting</span>
+                      <span className="text-[11px] text-slate-500 dark:text-zinc-400">{tx("Time / Weather / Lighting")}</span>
                       <input
                         type="text"
                         value={asset.environmentGuidance?.lighting ?? ''}
@@ -731,7 +773,7 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
                             },
                           }))
                         }
-                        placeholder="e.g., Midnight neon rain"
+                        placeholder={tx("e.g., Midnight neon rain")}
                         className="mt-0.5 w-full rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-2.5 py-1.5 text-xs text-slate-900 dark:text-zinc-100"
                       />
                     </label>
@@ -754,15 +796,15 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
         />
         {renderSectionHeader(
           <Film className="h-4 w-4" />,
-          '4. Video References (Optional)',
-          'Used purely for cinematography, edit rhythm, or camera motion. Keyframes are extracted for analysis.',
-          'Add Reference Video',
+          tx('4. Video References (Optional)'),
+          tx('Used purely for cinematography, edit rhythm, or camera motion. Keyframes are extracted for analysis.'),
+          tx('Add Reference Video'),
           () => videoInputRef.current?.click(),
         )}
 
         {videoAssets.length === 0 ? (
           <div className="rounded-lg border border-dashed border-slate-300 dark:border-white/15 p-5 text-center text-xs text-slate-500 dark:text-zinc-400">
-            Optional: attach a short cinematography or pacing clip. Never replaces your @audio1 master track.
+            {tx("Optional: attach a short cinematography or pacing clip. Never replaces your @a1 master track.")}
           </div>
         ) : (
           <div className="space-y-3">
@@ -779,6 +821,7 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
                     </div>
                     <div className="text-xs text-slate-500 dark:text-zinc-400 font-mono-tabular">
                       {formatBytes(asset.sizeBytes)} · {formatDuration(asset.durationSec)} · Extracted {asset.extractedFrames?.length ?? 0} keyframe(s) for AI analysis
+                      {asset.errorMessage && <p className="mt-1 text-[11px] text-amber-600 dark:text-amber-300">{tx(asset.errorMessage)}</p>}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -793,10 +836,10 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
                       }
                       className="rounded-md border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-2.5 py-1.5 text-xs text-slate-900 dark:text-zinc-100"
                     >
-                      <option value="Cinematography Style">Cinematography Style</option>
-                      <option value="Edit Rhythm">Edit Rhythm</option>
-                      <option value="Camera Movement">Camera Movement</option>
-                      <option value="Visual Mood">Visual Mood</option>
+                      <option value="Cinematography Style">{tx("Cinematography Style")}</option>
+                      <option value="Edit Rhythm">{tx("Edit Rhythm")}</option>
+                      <option value="Camera Movement">{tx("Camera Movement")}</option>
+                      <option value="Visual Mood">{tx("Visual Mood")}</option>
                     </select>
                     <button
                       type="button"
@@ -831,7 +874,7 @@ export function AssetUploaderStep({ project, onUpdateAssets }: AssetUploaderStep
       <section className="rounded-xl border border-violet-500/30 bg-violet-500/5 p-5 space-y-2">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
-            Live Reference Mapping (Injected Before Prompt)
+            {tx("Live Reference Mapping (Injected Before Prompt)")}
           </h3>
           <span className="text-xs text-violet-600 dark:text-violet-300 font-mono-tabular">
             {project.assets.length} bound asset(s)

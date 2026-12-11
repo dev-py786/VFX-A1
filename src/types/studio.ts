@@ -1,6 +1,7 @@
 export type UiLanguage = 'en' | 'fa';
 export type ThemeMode = 'dark' | 'light' | 'system';
 export type UserRole = 'admin' | 'user';
+export type NativeAiProvider = 'gemini' | 'openai' | 'anthropic';
 
 export interface UserProfile {
   id: string;
@@ -112,7 +113,12 @@ export type CameraMovementId =
   | 'whip-pan'
   | 'zoom-in'
   | 'zoom-out'
-  | 'rack-focus';
+  | 'rack-focus'
+  | 'gimbal-tracking'
+  | 'handheld-shake'
+  | 'fpv-fly-through'
+  | 'low-angle-tracking'
+  | 'parallax-slide';
 
 export type FramingComposition = 'Rule of Thirds' | 'Centered' | 'Symmetry' | 'Dynamic Off-Center';
 export type HeadroomStyle = 'Tight' | 'Standard' | 'Generous';
@@ -127,6 +133,41 @@ export interface CameraDirectionConfig {
   headroom: HeadroomStyle;
   depthOfField: DepthOfFieldStyle;
   lensFeel: LensFeel;
+}
+
+export interface CameraSceneShotConfig {
+  id: string;
+  name: string;
+  azimuthDeg: number;
+  elevationDeg: number;
+  distanceM: number;
+  focalLengthMm: number;
+}
+
+export interface CameraSceneConfig {
+  shots: CameraSceneShotConfig[];
+  activeShotId: string;
+  previewImageDataUrl?: string;
+}
+
+export type ProCameraInterpolation = 'linear' | 'ease-in-out' | 'hold';
+
+export interface ProCameraKeyframe {
+  id: string;
+  /** Zero-based frame index within the selected clip. */
+  frame: number;
+  azimuthDeg: number;
+  elevationDeg: number;
+  distanceM: number;
+  focalLengthMm: number;
+  interpolationToNext: ProCameraInterpolation;
+}
+
+export interface ProCameraConfig {
+  enabled: boolean;
+  durationSec: number;
+  fps: 24 | 30 | 60;
+  keyframes: ProCameraKeyframe[];
 }
 
 export type PerformanceMode = 'Auto' | 'Custom' | 'Off';
@@ -144,8 +185,8 @@ export interface PerformanceDirectionConfig {
 
 export type LipSyncPriority = 'High' | 'Medium' | 'Off';
 
-export type VideoDurationPreset = 5 | 10 | 15 | 30 | 'Custom';
-export type AspectRatioOption = '9:16' | '16:9' | '1:1' | '4:5' | '3:4' | 'Custom';
+export type VideoDurationPreset = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 45 | 'Custom';
+export type AspectRatioOption = '9:16' | '16:9' | '1:1' | '4:5' | '3:4' | '4:3' | 'Custom';
 export type VisualStyleOption =
   | 'Cinematic'
   | 'Documentary'
@@ -236,6 +277,8 @@ export interface Shot {
   sceneLightingFraming: string;
   musicalMotivation: string;
   transition: CutTransitionType;
+  /** Exact uploaded visual asset tags used by this shot. Optional for legacy projects. */
+  referenceTags?: string[];
 }
 
 export type PromptDetailMode = 'short' | 'standard' | 'detailed';
@@ -263,6 +306,10 @@ export interface PromptVersion {
   isDemo?: boolean;
 }
 
+export type CinematicLookCategoryId = 'lighting' | 'lenses' | 'diffusion' | 'refraction' | 'motion' | 'film';
+
+export interface CinematicLookConfig { version: 1; selectedItemIds: string[]; }
+
 export interface Project {
   id: string;
   ownerId: string;
@@ -275,6 +322,11 @@ export interface Project {
   isDemo: boolean;
   assets: Asset[];
   cameraDirection: CameraDirectionConfig;
+  cameraScene?: CameraSceneConfig;
+  /** Optional for backwards compatibility with projects created before Pro Camera. */
+  proCamera?: ProCameraConfig;
+  /** Optional for projects created before Cinematic Look Library. */
+  cinematicLook?: CinematicLookConfig;
   performanceDirection: PerformanceDirectionConfig;
   settings: ProjectSettings;
   analysis: AnalysisResult;

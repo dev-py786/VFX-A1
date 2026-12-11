@@ -1,11 +1,14 @@
+import { useUiLanguage, translateUiText } from '../../lib/i18n';
 import { AlertTriangle, CheckCircle2, Film, ShieldCheck } from 'lucide-react';
 
 export function AboutPage() {
+  const uiLanguage = useUiLanguage();
+  const tx = (value: string) => translateUiText(uiLanguage, value);
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="vfx-page vfx-page-about space-y-6 max-w-4xl">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900 dark:text-zinc-100">
-          About FARAZ_VFX AI – Cinematic Music Video Prompt Studio
+          {tx("About VFX – Cinematic Studio")}
         </h1>
         <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
           Version 1.0 · Intelligent Music Video Directing, Contiguous Shot Planning & Reference-Mapped Prompt Studio
@@ -16,7 +19,7 @@ export function AboutPage() {
         <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] p-5 space-y-3">
           <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
             <CheckCircle2 className="h-4 w-4" />
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">What v1 Delivers</h2>
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">{tx("What v1 Delivers")}</h2>
           </div>
           <ul className="text-xs text-slate-600 dark:text-zinc-300 space-y-1.5 list-disc pl-4">
             <li>Dynamic Reference Mapping (<code className="font-mono">@imageN</code>, <code className="font-mono">@audioN</code>, <code className="font-mono">@videoN</code>) bound strictly to real uploaded assets.</li>
@@ -30,7 +33,7 @@ export function AboutPage() {
         <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] p-5 space-y-3">
           <div className="flex items-center gap-2 text-amber-500">
             <AlertTriangle className="h-4 w-4" />
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">Explicit v1 Scope & Boundaries</h2>
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">{tx("Explicit v1 Scope & Boundaries")}</h2>
           </div>
           <ul className="text-xs text-slate-600 dark:text-zinc-300 space-y-1.5 list-disc pl-4">
             <li>Does not render final MP4 video directly in v1; external video renderers plug into API Hub adapter slots.</li>
@@ -45,7 +48,7 @@ export function AboutPage() {
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 text-violet-500" />
           <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
-            Security & Reference Integrity
+            {tx("Security & Reference Integrity")}
           </h2>
         </div>
         <p className="text-xs leading-relaxed text-slate-600 dark:text-zinc-300">
@@ -57,7 +60,7 @@ export function AboutPage() {
         <div className="flex items-center gap-2">
           <Film className="h-4 w-4 text-violet-500" />
           <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
-            Recommended Studio Workflow
+            {tx("Recommended Studio Workflow")}
           </h2>
         </div>
         <p className="text-xs leading-relaxed text-slate-600 dark:text-zinc-300">

@@ -3,9 +3,14 @@ import { AlertTriangle, CheckCircle2, Loader2, RefreshCw, Sparkles, XCircle } fr
 import type { AnalysisField, AnalysisResult, Project } from '../../types/studio';
 import { analyzeProjectWithServer } from '../../services/studioApi';
 
+import { useUiLanguage, translateUiText } from '../../lib/i18n';
+
 interface AnalysisWorkspaceStepProps {
   project: Project;
-  geminiConfigured: boolean;
+  providerKey: 'gemini' | 'openai' | 'anthropic';
+  providerName: string;
+  modelName: string;
+  providerConfigured: boolean;
   onUpdateAnalysis: (analysis: AnalysisResult) => void;
 }
 
@@ -20,6 +25,9 @@ function FindingGroup({
   fields: AnalysisField[];
   onEditField: (id: string, value: string) => void;
 }) {
+  const uiLanguage = useUiLanguage();
+  const tx = (value: string) => translateUiText(uiLanguage, value);
+
   return (
     <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] p-4 space-y-3">
       <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-2.5">
@@ -79,9 +87,14 @@ function FindingGroup({
 
 export function AnalysisWorkspaceStep({
   project,
-  geminiConfigured,
+  providerKey,
+  providerName,
+  modelName,
+  providerConfigured,
   onUpdateAnalysis,
 }: AnalysisWorkspaceStepProps) {
+  const uiLanguage = useUiLanguage();
+  const tx = (value: string) => translateUiText(uiLanguage, value);
   const [running, setRunning] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -91,9 +104,15 @@ export function AnalysisWorkspaceStep({
   const hasEnvs = project.assets.some((a) => a.category === 'environment');
 
   const preflightWarnings: string[] = [];
-  if (!hasAudio) preflightWarnings.push('No music track uploaded (@audio1 missing). Audio tempo and vocal timing cannot be grounded.');
+  if (!hasAudio) preflightWarnings.push('No music track uploaded (@a1 missing). Audio tempo and vocal timing cannot be grounded.');
   if (!hasChars) preflightWarnings.push('No character reference uploaded (@imageN missing). Identity preservation will be generic.');
   if (!hasEnvs) preflightWarnings.push('No environment image uploaded. Visual style settings will guide location continuity.');
+  if (hasAudio && providerKey !== 'gemini') {
+    preflightWarnings.push('The selected OpenAI / Anthropic analysis adapter receives audio metadata only, not the raw audio file. Use Gemini for raw audio analysis.');
+  }
+  if (project.assets.some((asset) => asset.category === 'video' && !(asset.extractedFrames?.length))) {
+    preflightWarnings.push('At least one video reference has no extracted keyframes. Its visual content cannot be analyzed until keyframe extraction succeeds.');
+  }
 
   const runAnalysis = async () => {
     setErrorMsg(null);
@@ -103,7 +122,7 @@ export function AnalysisWorkspaceStep({
     onUpdateAnalysis({ ...project.analysis, status: 'running', errorMessage: undefined });
 
     try {
-      const res = await analyzeProjectWithServer(project, 'gemini-4-hydrogen', controller.signal);
+      const res = await analyzeProjectWithServer(project, providerKey, modelName, controller.signal);
       onUpdateAnalysis(res.analysis);
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') {
@@ -141,10 +160,10 @@ export function AnalysisWorkspaceStep({
       <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100">
-            Reference Analysis Workspace
+            {tx("Reference Analysis Workspace")}
           </h2>
           <p className="text-xs text-slate-500 dark:text-zinc-400">
-            Inspects uploaded audio, character photos, locations, and video keyframes via server-side Gemini. Every finding separates direct extraction, model inference, and your edits.
+            {tx("Inspects uploaded audio, character photos, locations, and video keyframes via the selected server-side provider. Every finding separates direct extraction, model inference, and your edits.")}
           </p>
         </div>
         <div className="flex items-center gap-2.5">
@@ -155,13 +174,13 @@ export function AnalysisWorkspaceStep({
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-300 text-xs font-medium hover:bg-red-500/20 whitespace-nowrap shrink-0"
             >
               <XCircle className="h-4 w-4" />
-              Cancel Analysis
+              {tx("Cancel Analysis")}
             </button>
           ) : (
             <button
               type="button"
               onClick={runAnalysis}
-              disabled={project.assets.length === 0 || !geminiConfigured}
+              disabled={project.assets.length === 0 || !providerConfigured}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-medium transition-colors whitespace-nowrap shrink-0"
             >
               {project.analysis.status === 'succeeded' ? (
@@ -175,16 +194,16 @@ export function AnalysisWorkspaceStep({
         </div>
       </div>
 
-      {!geminiConfigured && (
+      {!providerConfigured && (
         <div
           role="status"
           className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 flex items-start gap-3 text-xs text-amber-800 dark:text-amber-200"
         >
           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-500" />
           <div>
-            <p className="font-semibold">Gemini server secret not configured</p>
+            <p className="font-semibold">{tx("Selected provider secret not configured")}: {providerName}</p>
             <p className="mt-1 opacity-90">
-              Live AI analysis is disabled because <code className="font-mono">GEMINI_API_KEY</code> is not set in Google AI Studio Secrets. You can still configure Camera Studio, edit Shot Planner manually, and assemble deterministic prompts offline.
+              Live AI analysis is disabled because <code className="font-mono">{tx("provider API key")}</code> {tx("is not set in server Secrets. You can still configure Camera Studio, edit Shot Planner manually, and assemble deterministic prompts offline.")}
             </p>
           </div>
         </div>
@@ -194,11 +213,11 @@ export function AnalysisWorkspaceStep({
         <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-4 space-y-1.5">
           <p className="text-xs font-semibold text-amber-700 dark:text-amber-300 flex items-center gap-2">
             <AlertTriangle className="h-4 w-4" />
-            Input Readiness Warnings
+            {tx("Input Readiness Warnings")}
           </p>
           <ul className="list-disc pl-5 text-xs text-slate-600 dark:text-zinc-300 space-y-1">
             {preflightWarnings.map((w, idx) => (
-              <li key={idx}>{w}</li>
+              <li key={idx}>{tx(w)}</li>
             ))}
           </ul>
         </div>
@@ -207,7 +226,7 @@ export function AnalysisWorkspaceStep({
       {running && (
         <div className="rounded-xl border border-violet-500/30 bg-violet-500/10 p-4 flex items-center gap-3 text-xs text-violet-700 dark:text-violet-200">
           <Loader2 className="h-4 w-4 animate-spin shrink-0" />
-          <span>Running multimodal reference analysis on server-side Gemini adapter...</span>
+          <span>{tx("Running multimodal reference analysis on selected server-side provider adapter...")}</span>
         </div>
       )}
 
@@ -246,26 +265,26 @@ export function AnalysisWorkspaceStep({
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <FindingGroup
-          title="Character Identity Continuity"
-          emptyHint="Run AI Analysis or upload character images to inspect visible facial, hair, and wardrobe cues."
+          title={tx("Character Identity Continuity")}
+          emptyHint={tx("Run AI Analysis or upload character images to inspect visible facial, hair, and wardrobe cues.")}
           fields={project.analysis.characterFindings}
           onEditField={(id, val) => updateGroupField('characterFindings', id, val)}
         />
         <FindingGroup
-          title="Location & Lighting Continuity"
-          emptyHint="Run AI Analysis or upload environment photos to extract atmosphere, time of day, and key lighting."
+          title={tx("Location & Lighting Continuity")}
+          emptyHint={tx("Run AI Analysis or upload environment photos to extract atmosphere, time of day, and key lighting.")}
           fields={project.analysis.environmentFindings}
           onEditField={(id, val) => updateGroupField('environmentFindings', id, val)}
         />
         <FindingGroup
-          title="Music Structure & Energy"
-          emptyHint="Upload an audio track and run analysis. Unverified BPM values are always labeled estimated."
+          title={tx("Music Structure & Energy")}
+          emptyHint={tx("Upload an audio track and run analysis. Unverified BPM values are always labeled estimated.")}
           fields={project.analysis.audioFindings}
           onEditField={(id, val) => updateGroupField('audioFindings', id, val)}
         />
         <FindingGroup
-          title="Video Style Reference Notes"
-          emptyHint="Optional: upload a reference clip to extract framing and pacing directives separately from audio."
+          title={tx("Video Style Reference Notes")}
+          emptyHint={tx("Optional: upload a reference clip to extract framing and pacing directives separately from audio.")}
           fields={project.analysis.videoFindings}
           onEditField={(id, val) => updateGroupField('videoFindings', id, val)}
         />

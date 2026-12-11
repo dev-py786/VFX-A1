@@ -6,3 +6,8 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Local encrypted API credentials (never commit)
+.vfx-data/
+secret-vault.key
+api-secrets.enc.json

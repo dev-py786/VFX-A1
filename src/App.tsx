@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Clapperboard,
+  Bot,
   FolderKanban,
   HelpCircle,
+  Home,
   LayoutTemplate,
   Menu,
   Network,
@@ -19,6 +20,7 @@ import type {
   Project,
   ProviderModel,
   TaskRoutingRule,
+  NativeAiProvider,
   Template,
 } from './types/studio';
 import {
@@ -28,7 +30,7 @@ import {
   DEFAULT_TASK_ROUTING,
 } from './lib/presets';
 import { createBlankProject, createDemoProject } from './lib/demo-data';
-import { getTranslations } from './lib/i18n';
+import { getTranslations, UiLanguageContext, translateUiText } from './lib/i18n';
 import {
   clearAllLocalStudioData,
   deleteLocalProject,
@@ -42,6 +44,7 @@ import {
   saveTaskRouting,
 } from './lib/indexeddb';
 import { fetchServerHealth } from './services/studioApi';
+import { reassignAssetRefTags } from './lib/studio-logic';
 import { AssetUploaderStep } from './features/assets/AssetUploaderStep';
 import { AnalysisWorkspaceStep } from './features/analysis/AnalysisWorkspaceStep';
 import { CameraAndSettingsStep } from './features/camera-studio/CameraAndSettingsStep';
@@ -51,12 +54,14 @@ import { TemplatesPage } from './features/templates/TemplatesPage';
 import { ApiHubPage } from './features/api-hub/ApiHubPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { AboutPage } from './features/about/AboutPage';
+import { StartPage } from './features/home/StartPage';
+import { AgentWorkspace } from './features/agent/AgentWorkspace';
 
-type MainPage = 'studio' | 'projects' | 'templates' | 'api-hub' | 'settings' | 'about';
+type MainPage = 'home' | 'agent' | 'studio' | 'projects' | 'templates' | 'api-hub' | 'settings' | 'about';
 type StudioStep = 'details' | 'assets' | 'analysis' | 'camera' | 'output';
 
 export default function App() {
-  const [activePage, setActivePage] = useState<MainPage>('studio');
+  const [activePage, setActivePage] = useState<MainPage>('home');
   const [studioStep, setStudioStep] = useState<StudioStep>('details');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -64,14 +69,29 @@ export default function App() {
   const [activeProject, setActiveProject] = useState<Project>(() => createBlankProject());
   const [saveState, setSaveState] = useState<'saved' | 'saving' | 'local'>('local');
   const [hydrated, setHydrated] = useState(false);
+  const [projectStarted, setProjectStarted] = useState(false);
 
   const [appSettings, setAppSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
   const [connections, setConnections] = useState<ApiConnectionMetadata[]>(DEFAULT_CONNECTIONS);
   const [models, setModels] = useState<ProviderModel[]>(DEFAULT_PROVIDER_MODELS);
   const [routing, setRouting] = useState<TaskRoutingRule[]>(DEFAULT_TASK_ROUTING);
-  const [geminiConfigured, setGeminiConfigured] = useState(false);
+  const [providerAvailability, setProviderAvailability] = useState<Record<NativeAiProvider, boolean>>({
+    gemini: false, openai: false, anthropic: false,
+  });
 
   const t = useMemo(() => getTranslations(appSettings.uiLanguage), [appSettings.uiLanguage]);
+  const tx = (value: string) => translateUiText(appSettings.uiLanguage, value);
+
+  const refreshProviderAvailability = async () => {
+    try {
+      const health = await fetchServerHealth();
+      setProviderAvailability(health.providerAvailability ?? {
+        gemini: health.geminiConfigured, openai: false, anthropic: false,
+      });
+    } catch {
+      setProviderAvailability({ gemini: false, openai: false, anthropic: false });
+    }
+  };
 
   // Initial load from IndexedDB + server health
   useEffect(() => {
@@ -90,9 +110,15 @@ export default function App() {
       setRouting(storedRouting);
 
       if (storedProjects.length > 0) {
-        setProjects(storedProjects);
-        setActiveProject(storedProjects[0]);
+        const normalizedProjects = storedProjects.map((stored) => ({
+          ...stored,
+          assets: reassignAssetRefTags(stored.assets ?? []),
+        }));
+        setProjects(normalizedProjects);
+        setActiveProject(normalizedProjects[0]);
+        setProjectStarted(true);
       } else {
+        setProjectStarted(false);
         const starter = createBlankProject();
         starter.settings.durationPreset = storedSettings.defaultDurationPreset;
         starter.settings.aspectRatio = storedSettings.defaultAspectRatio;
@@ -106,9 +132,11 @@ export default function App() {
 
       try {
         const health = await fetchServerHealth();
-        if (mounted) setGeminiConfigured(health.geminiConfigured);
+        if (mounted) setProviderAvailability(health.providerAvailability ?? {
+          gemini: health.geminiConfigured, openai: false, anthropic: false,
+        });
       } catch {
-        if (mounted) setGeminiConfigured(false);
+        if (mounted) setProviderAvailability({ gemini: false, openai: false, anthropic: false });
       }
     })();
 
@@ -141,7 +169,7 @@ export default function App() {
 
   // Debounced autosave to local IndexedDB
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || !projectStarted) return;
     setSaveState('saving');
     const timer = setTimeout(async () => {
       try {
@@ -159,9 +187,10 @@ export default function App() {
       }
     }, 350);
     return () => clearTimeout(timer);
-  }, [activeProject, hydrated]);
+  }, [activeProject, hydrated, projectStarted]);
 
   const updateActiveProject = (patch: Partial<Project>) => {
+    setProjectStarted(true);
     setActiveProject((prev) => ({
       ...prev,
       ...patch,
@@ -177,14 +206,88 @@ export default function App() {
     fresh.settings.lipSyncPriority = appSettings.defaultLipSyncPriority;
     fresh.settings.outputLanguage = appSettings.defaultOutputLanguage;
     setActiveProject(fresh);
+    setProjectStarted(true);
     setStudioStep('details');
     setActivePage('studio');
     setMobileMenuOpen(false);
   };
 
+  // Agent project actions keep the user inside the chat while changing the active project.
+  const handleAgentCreateProject = (name?: string, description?: string, musicGenreStyle?: string): Project => {
+    const fresh = createBlankProject();
+    fresh.settings.durationPreset = appSettings.defaultDurationPreset;
+    fresh.settings.aspectRatio = appSettings.defaultAspectRatio;
+    fresh.settings.detailLevel = appSettings.defaultDetailLevel;
+    fresh.settings.lipSyncPriority = appSettings.defaultLipSyncPriority;
+    fresh.settings.outputLanguage = appSettings.defaultOutputLanguage;
+    if (name?.trim()) fresh.name = name.trim().slice(0, 120);
+    if (description?.trim()) fresh.description = description.trim().slice(0, 4000);
+    if (musicGenreStyle?.trim()) fresh.musicGenreStyle = musicGenreStyle.trim().slice(0, 120);
+    setActiveProject(fresh);
+    setProjectStarted(true);
+    setStudioStep('details');
+    return fresh;
+  };
+
+  const handleAgentSwitchProject = (projectId: string): Project | null => {
+    const target = projects.find((item) => item.id === projectId);
+    if (target) {
+      setActiveProject(target);
+      setProjectStarted(true);
+    }
+    return target ?? null;
+  };
+
+  const handleAgentRenameProject = async (projectId: string, name: string) => {
+    if (activeProject.id === projectId) {
+      updateActiveProject({ name });
+      return;
+    }
+    await handleRenameProject(projectId, name);
+  };
+
+  const handleAgentDuplicateProject = async (projectId: string): Promise<Project | null> => {
+    const target = activeProject.id === projectId ? activeProject : projects.find((item) => item.id === projectId);
+    if (!target) return null;
+    const now = new Date().toISOString();
+    const copy: Project = {
+      ...target,
+      id: 'proj-' + Date.now().toString(36),
+      name: target.name + ' (Copy)',
+      createdAt: now,
+      updatedAt: now,
+    };
+    await saveLocalProject(copy);
+    setProjects((prev) => [copy, ...prev.filter((item) => item.id !== copy.id)]);
+    return copy;
+  };
+
+  const handleAgentToggleArchiveProject = async (projectId: string): Promise<Project | null> => {
+    const target = activeProject.id === projectId ? activeProject : projects.find((item) => item.id === projectId);
+    if (!target) return null;
+    const updated: Project = {
+      ...target,
+      status: target.status === 'Archived' ? 'Draft' : 'Archived',
+      updatedAt: new Date().toISOString(),
+    };
+    await saveLocalProject(updated);
+    setProjects((prev) => prev.some((item) => item.id === projectId)
+      ? prev.map((item) => item.id === projectId ? updated : item)
+      : [updated, ...prev]);
+    if (activeProject.id === projectId) setActiveProject(updated);
+    return updated;
+  };
+
+  const handleAgentNavigateToStudioStep = (step: StudioStep) => {
+    setStudioStep(step);
+    setActivePage('studio');
+  };
+
   const handleLoadDemo = () => {
     const demo = createDemoProject();
+    demo.assets = reassignAssetRefTags(demo.assets);
     setActiveProject(demo);
+    setProjectStarted(true);
     setStudioStep('assets');
     setActivePage('studio');
     setMobileMenuOpen(false);
@@ -199,6 +302,7 @@ export default function App() {
     fresh.cameraDirection = { ...fresh.cameraDirection, ...tpl.cameraPatch };
     fresh.performanceDirection = { ...fresh.performanceDirection, ...tpl.performancePatch };
     setActiveProject(fresh);
+    setProjectStarted(true);
     setStudioStep('assets');
     setActivePage('studio');
   };
@@ -248,6 +352,7 @@ export default function App() {
     setProjects(remaining);
     if (activeProject.id === proj.id) {
       setActiveProject(remaining[0] ?? createBlankProject());
+      setProjectStarted(remaining.length > 0);
     }
   };
 
@@ -271,12 +376,15 @@ export default function App() {
     const fresh = createBlankProject();
     setProjects([]);
     setActiveProject(fresh);
+    setProjectStarted(false);
     setConnections(DEFAULT_CONNECTIONS);
     setRouting(DEFAULT_TASK_ROUTING);
     setAppSettings(DEFAULT_APP_SETTINGS);
   };
 
   const navItems: Array<{ id: MainPage; label: string; icon: React.ReactNode }> = [
+    { id: 'home', label: tx('Home'), icon: <Home className="h-4 w-4" /> },
+    { id: 'agent', label: tx('AI Agent'), icon: <Bot className="h-4 w-4" /> },
     { id: 'studio', label: t.navNewProject, icon: <PlusCircle className="h-4 w-4" /> },
     { id: 'projects', label: t.navMyProjects, icon: <FolderKanban className="h-4 w-4" /> },
     { id: 'templates', label: t.navTemplates, icon: <LayoutTemplate className="h-4 w-4" /> },
@@ -295,7 +403,22 @@ export default function App() {
 
   const currentStepIdx = studioSteps.findIndex((s) => s.id === studioStep);
 
+  const getRoutedConnection = (taskType: TaskRoutingRule['taskType']) => {
+    const rule = routing.find((item) => item.taskType === taskType);
+    const connection = connections.find((item) => item.id === rule?.primaryConnectionId);
+    if (connection && ['gemini', 'openai', 'anthropic'].includes(connection.providerKey)) return connection;
+    return connections.find((item) => item.providerKey === 'gemini') ?? DEFAULT_CONNECTIONS[0];
+  };
+  const analysisConnection = getRoutedConnection('image_analysis');
+  const promptConnection = getRoutedConnection('prompt_generation');
+  const analysisProviderKey = analysisConnection.providerKey as NativeAiProvider;
+  const promptProviderKey = promptConnection.providerKey as NativeAiProvider;
+  const analysisProviderConfigured = providerAvailability[analysisProviderKey];
+  const promptProviderConfigured = providerAvailability[promptProviderKey];
+
   const pageTitleMap: Record<MainPage, string> = {
+    home: 'VFX Studio',
+    agent: 'AI Agent',
     studio: activeProject.name || t.navNewProject,
     projects: t.navMyProjects,
     templates: t.navTemplates,
@@ -305,24 +428,18 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex bg-slate-50 text-slate-900 dark:bg-[#090A0F] dark:text-zinc-100">
+    <UiLanguageContext.Provider value={appSettings.uiLanguage}>
+    <div className="vfx-shell min-h-screen flex bg-slate-50 text-slate-900 dark:bg-[#090A0F] dark:text-zinc-100">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col border-r border-slate-200 dark:border-white/10 bg-white dark:bg-[#0D0E14] shrink-0">
-        <div className="px-5 py-5 border-b border-slate-200 dark:border-white/10 flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-600 text-white shadow-[0_0_20px_rgba(124,58,237,0.35)]">
-            <Clapperboard className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <div className="text-sm font-bold tracking-tight text-slate-900 dark:text-white truncate font-display">
-              {t.brandTitle}
-            </div>
-            <div className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
-              {t.brandSubtitle}
-            </div>
+      <aside className="vfx-sidebar hidden lg:flex lg:w-64 lg:flex-col border-r border-slate-200 dark:border-white/10 bg-white dark:bg-[#0D0E14] shrink-0">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-white/10 flex flex-col items-start gap-1">
+          <img src="/vfx-logo.webp" alt="VFX" className="h-[66px] w-[88px] object-contain" />
+          <div className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
+            {t.brandSubtitle}
           </div>
         </div>
 
-        <nav aria-label="Primary Sidebar Navigation" className="flex-1 p-3 space-y-1">
+        <nav aria-label={tx("Primary Sidebar Navigation")} className="flex-1 p-3 space-y-1">
           {navItems.map((item) => {
             const active = activePage === item.id;
             return (
@@ -362,24 +479,25 @@ export default function App() {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/70"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative z-10 w-64 max-w-[80vw] bg-white dark:bg-[#0D0E14] border-r border-slate-200 dark:border-white/10 flex flex-col">
+          <aside className="vfx-sidebar relative z-10 w-64 max-w-[80vw] bg-white dark:bg-[#0D0E14] border-r border-slate-200 dark:border-white/10 flex flex-col">
             <div className="px-4 py-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
-              <span className="text-sm font-bold text-slate-900 dark:text-white font-display">
-                {t.brandTitle}
-              </span>
+              <div className="flex items-center gap-2 min-w-0">
+                <img src="/vfx-logo.webp" alt="VFX" className="h-12 w-16 object-contain shrink-0" />
+                <span className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">{t.brandSubtitle}</span>
+              </div>
               <button
                 type="button"
-                aria-label="Close navigation menu"
+                aria-label={tx("Close navigation menu")}
                 onClick={() => setMobileMenuOpen(false)}
                 className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <nav aria-label="Mobile Navigation" className="flex-1 p-3 space-y-1">
+            <nav aria-label={tx("Mobile Navigation")} className="flex-1 p-3 space-y-1">
               {navItems.map((item) => (
                 <button
                   key={item.id}
@@ -416,18 +534,18 @@ export default function App() {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Bar */}
-        <header className="h-14 border-b border-slate-200 dark:border-white/10 bg-white/80 dark:bg-[#0D0E14]/90 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
+        <header className="vfx-topbar h-14 border-b border-slate-200 dark:border-white/10 bg-white/80 dark:bg-[#0D0E14]/90 px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
-              aria-label="Open navigation menu"
+              aria-label={tx("Open navigation menu")}
               onClick={() => setMobileMenuOpen(true)}
               className="lg:hidden p-2 rounded-lg border border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-200"
             >
               <Menu className="h-4 w-4" />
             </button>
             <div className="flex items-center gap-2 text-xs min-w-0">
-              <span className="text-slate-500 dark:text-zinc-400 hidden sm:inline">Workspace</span>
+              <span className="text-slate-500 dark:text-zinc-400 hidden sm:inline">{tx("Workspace")}</span>
               <span className="text-slate-400 hidden sm:inline" aria-hidden="true">/</span>
               <span className="font-semibold text-slate-900 dark:text-zinc-100 truncate">
                 {pageTitleMap[activePage]}
@@ -459,9 +577,50 @@ export default function App() {
         </header>
 
         {/* Viewport Body */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1360px] w-full mx-auto space-y-6">
+        <main className="vfx-main flex-1 p-4 sm:p-6 lg:p-8 max-w-[1360px] w-full mx-auto space-y-6">
+          {activePage === 'home' && (
+            <StartPage
+              projects={projects}
+              activeProject={activeProject}
+              providerCount={Object.values(providerAvailability).filter(Boolean).length}
+              onOpenStudio={() => setActivePage('studio')}
+              onOpenAgent={() => setActivePage('agent')}
+              onOpenProjects={() => setActivePage('projects')}
+              onContinueProject={(project) => {
+                setActiveProject(project);
+                setProjectStarted(true);
+                setStudioStep('assets');
+                setActivePage('studio');
+              }}
+              onCreateProject={handleCreateNewProject}
+            />
+          )}
+
+          {activePage === 'agent' && (
+            <AgentWorkspace
+              project={activeProject}
+              projects={projects}
+              models={models}
+              connections={connections}
+              routing={routing}
+              providerKey={promptProviderKey}
+              providerName={promptConnection.name}
+              modelName={promptConnection.modelName}
+              providerAvailability={providerAvailability}
+              onUpdateProject={updateActiveProject}
+              onCreateProject={handleAgentCreateProject}
+              onSwitchProject={handleAgentSwitchProject}
+              onRenameProject={handleAgentRenameProject}
+              onDuplicateProject={handleAgentDuplicateProject}
+              onToggleArchiveProject={handleAgentToggleArchiveProject}
+              onUpdateRouting={handleUpdateRouting}
+              onNavigateToStudioStep={handleAgentNavigateToStudioStep}
+              onOpenApiHub={() => setActivePage('api-hub')}
+            />
+          )}
+
           {activePage === 'studio' && (
-            <div className="space-y-6">
+            <div className="vfx-studio-workspace space-y-6">
               {/* Studio Header & Stepper */}
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
@@ -476,7 +635,7 @@ export default function App() {
                     <span>{activeProject.shots.length} shot(s)</span>
                     <span aria-hidden="true">·</span>
                     <span>
-                      Gemini Server: {geminiConfigured ? 'Ready' : 'Secret not set'}
+                      {tx("AI Providers")}: {Object.values(providerAvailability).filter(Boolean).length}/3
                     </span>
                   </div>
                 </div>
@@ -503,8 +662,8 @@ export default function App() {
 
               {/* 5-Step Guided Progress Bar */}
               <nav
-                aria-label="Studio Workflow Steps"
-                className="grid grid-cols-2 sm:grid-cols-5 gap-2"
+                aria-label={tx("Studio Workflow Steps")}
+                className="vfx-stepper grid grid-cols-2 sm:grid-cols-5 gap-2"
               >
                 {studioSteps.map((st) => {
                   const active = studioStep === st.id;
@@ -514,7 +673,7 @@ export default function App() {
                       type="button"
                       aria-current={active ? 'step' : undefined}
                       onClick={() => setStudioStep(st.id)}
-                      className={`px-3 py-2.5 rounded-xl border text-left transition-all ${
+                      className={`vfx-step-card px-3 py-2.5 rounded-xl border text-left transition-all ${
                         active
                           ? 'border-violet-500 bg-violet-600/15 text-slate-900 dark:text-white shadow-[0_0_18px_rgba(124,58,237,0.18)]'
                           : 'border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] text-slate-600 dark:text-zinc-400 hover:border-violet-400/50'
@@ -531,66 +690,50 @@ export default function App() {
 
               {/* Step A: Project Details */}
               {studioStep === 'details' && (
-                <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] p-6 space-y-5">
+                <section className="vfx-panel rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11131B] p-6 space-y-5">
                   <div className="border-b border-slate-200 dark:border-white/10 pb-3">
                     <h2 className="text-base font-semibold text-slate-900 dark:text-zinc-100">
-                      Step 1 — Project Details
+                      {tx("Step 1 — Project Details")}
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-zinc-400">
-                      Define your music video concept, target prompt language, and genre baseline.
+                      {tx("Define your music video concept, target prompt language, and genre baseline.")}
                     </p>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <label className="block">
-                      <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Project Name</span>
+                      <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx("Project Name")}</span>
                       <input
                         type="text"
                         value={activeProject.name}
                         onChange={(e) => updateActiveProject({ name: e.target.value })}
-                        placeholder="e.g., Neon Echoes — Official Music Video"
+                        placeholder={tx("e.g., Neon Echoes — Official Music Video")}
                         className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-violet-500"
                       />
                     </label>
 
                     <label className="block">
                       <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">
-                        Music Genre / Video Style
+                        {tx("Music Genre / Video Style")}
                       </span>
                       <input
                         type="text"
                         value={activeProject.musicGenreStyle}
                         onChange={(e) => updateActiveProject({ musicGenreStyle: e.target.value })}
-                        placeholder="e.g., Dark Synth Pop, Acoustic Ballad, Drill"
+                        placeholder={tx("e.g., Dark Synth Pop, Acoustic Ballad, Drill")}
                         className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-violet-500"
                       />
                     </label>
 
-                    <label className="block">
-                      <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">
-                        Prompt Output Language
-                      </span>
-                      <select
-                        value={activeProject.settings.outputLanguage}
-                        onChange={(e) =>
-                          updateActiveProject({
-                            settings: {
-                              ...activeProject.settings,
-                              outputLanguage: e.target.value as OutputLanguageOption,
-                            },
-                          })
-                        }
-                        className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-sm text-slate-900 dark:text-zinc-100"
-                      >
-                        <option value="English">English</option>
-                        <option value="Persian">Persian (فارسی)</option>
-                        <option value="Custom">Custom</option>
-                      </select>
-                    </label>
+                    <div className="block">
+<span className="text-xs font-medium text-slate-700 dark:text-zinc-300">{tx('Prompt Output Language')}</span>
+<div className="mt-1 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-black/40 px-3 py-2 text-sm font-semibold text-slate-700 dark:text-zinc-200">English</div>
+<p className="mt-1 text-[11px] text-slate-500 dark:text-zinc-400">{tx('Prompt language is fixed to English. The interface language does not change generated prompts.')}</p>
+</div>
 
                     <div className="block">
                       <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">
-                        Created Timestamp & Project ID
+                        {tx("Created Timestamp & Project ID")}
                       </span>
                       <div className="mt-1 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-black/40 px-3 py-2 text-xs font-mono-tabular text-slate-600 dark:text-zinc-400">
                         {activeProject.id} · {new Date(activeProject.createdAt).toLocaleString()}
@@ -600,13 +743,13 @@ export default function App() {
 
                   <label className="block">
                     <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">
-                      Director Treatment / Optional Notes
+                      {tx("Director Treatment / Optional Notes")}
                     </span>
                     <textarea
                       rows={3}
                       value={activeProject.description}
                       onChange={(e) => updateActiveProject({ description: e.target.value })}
-                      placeholder="Describe narrative arc, mood shifts, or lyrical themes..."
+                      placeholder={tx("Describe narrative arc, mood shifts, or lyrical themes...")}
                       className="mt-1 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-violet-500"
                     />
                   </label>
@@ -625,7 +768,10 @@ export default function App() {
               {studioStep === 'analysis' && (
                 <AnalysisWorkspaceStep
                   project={activeProject}
-                  geminiConfigured={geminiConfigured}
+                  providerKey={analysisProviderKey}
+                  providerName={analysisConnection.name}
+                  modelName={analysisConnection.modelName}
+                  providerConfigured={analysisProviderConfigured}
                   onUpdateAnalysis={(analysis) => updateActiveProject({ analysis })}
                 />
               )}
@@ -636,6 +782,9 @@ export default function App() {
                   project={activeProject}
                   models={models}
                   onUpdateCamera={(cameraDirection) => updateActiveProject({ cameraDirection })}
+                  onUpdateCameraScene={(cameraScene) => updateActiveProject({ cameraScene })}
+                  onUpdateProCamera={(proCamera) => updateActiveProject({ proCamera })}
+                  onUpdateCinematicLook={(cinematicLook) => updateActiveProject({ cinematicLook })}
                   onUpdatePerformance={(performanceDirection) => updateActiveProject({ performanceDirection })}
                   onUpdateSettings={(settings) => updateActiveProject({ settings })}
                 />
@@ -646,7 +795,10 @@ export default function App() {
                 <PromptOutputStep
                   project={activeProject}
                   models={models}
-                  geminiConfigured={geminiConfigured}
+                  providerKey={promptProviderKey}
+                  providerName={promptConnection.name}
+                  modelName={promptConnection.modelName}
+                  providerConfigured={promptProviderConfigured}
                   onUpdateProject={updateActiveProject}
                 />
               )}
@@ -679,6 +831,7 @@ export default function App() {
               activeProjectId={activeProject.id}
               onOpenProject={(proj) => {
                 setActiveProject(proj);
+                setProjectStarted(true);
                 setStudioStep('assets');
                 setActivePage('studio');
               }}
@@ -703,6 +856,7 @@ export default function App() {
               onUpdateConnections={handleUpdateConnections}
               onUpdateModels={setModels}
               onUpdateRouting={handleUpdateRouting}
+              onProviderAvailabilityChange={refreshProviderAvailability}
             />
           )}
 
@@ -718,5 +872,6 @@ export default function App() {
         </main>
       </div>
     </div>
+    </UiLanguageContext.Provider>
   );
 }

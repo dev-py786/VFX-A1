@@ -1,4 +1,5 @@
 import { AlertTriangle, X } from 'lucide-react';
+import { useUiLanguage, translateUiText } from '../lib/i18n';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -21,6 +22,8 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const uiLanguage = useUiLanguage();
+  const tx = (value: string) => translateUiText(uiLanguage, value);
   if (!open) return null;
 
   return (
@@ -43,26 +46,26 @@ export function ConfirmDialog({
               <AlertTriangle className="h-5 w-5" />
             </div>
             <h2 id="confirm-dialog-title" className="text-lg font-semibold text-slate-900 dark:text-zinc-100">
-              {title}
+              {tx(title)}
             </h2>
           </div>
           <button
             type="button"
             onClick={onCancel}
-            aria-label="Close confirmation dialog"
+            aria-label={tx("Close confirmation dialog")}
             className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5 dark:text-zinc-400"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
-        <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-zinc-300">{description}</p>
+        <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-zinc-300">{tx(description)}</p>
         <div className="mt-6 flex items-center justify-end gap-3">
           <button
             type="button"
             onClick={onCancel}
             className="px-4 py-2 text-sm font-medium rounded-lg border border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors whitespace-nowrap shrink-0"
           >
-            {cancelLabel}
+            {tx(cancelLabel)}
           </button>
           <button
             type="button"
@@ -71,7 +74,7 @@ export function ConfirmDialog({
               danger ? 'bg-red-600 hover:bg-red-700' : 'bg-violet-600 hover:bg-violet-700'
             }`}
           >
-            {confirmLabel}
+            {tx(confirmLabel)}
           </button>
         </div>
       </div>
